@@ -84,9 +84,14 @@ body { background: var(--rt-bg); font-family: system-ui, -apple-system, "Segoe U
 
 /* HP besar & tablet portrait */
 @media (max-width: 767.98px) {
-  .brand-title { font-size: .95rem; white-space: nowrap; }
+  .brand-title { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand-icon { font-size: 1.2rem; }
+  .brand-sub { display: none; }
   .topbar { padding: .5rem .75rem; }
+  .topbar > .d-flex:first-child { min-width: 0; }
+  .topbar > .d-flex:first-child > div { min-width: 0; overflow: hidden; }
+  .topbar > .d-flex:last-child { flex-shrink: 0; }
+  .topbar .badge.rounded-pill { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .gap-2 { gap: .4rem !important; }
   .card-body { padding: .85rem; }
   .stat-card .stat-value { font-size: 1.05rem; }
