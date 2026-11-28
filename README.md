@@ -72,6 +72,20 @@ sistem-rt-digital/
 
 Warga juga bisa login dengan **nomor HP** terdaftar, atau mendaftar sendiri via **Registrasi** dengan NIK/HP yang sudah didata Sekretaris.
 
+## Setup Data Asli (hapus data dummy)
+
+`node scripts/setup-asli.js --yes` — sekali jalan di server produksi: mencadangkan DB ke `data.backup-<waktu>.sqlite`, menghapus SEMUA data demo + file upload dummy, lalu membuat:
+
+| Username | Nama | Level |
+|---|---|---|
+| `superadmin` | Super Admin | RW — kelola semua |
+| `kobir` | Kobir (Ketua RW 05) | RW — kelola semua |
+| `rt01` / `rt02` / `rt03` | Ketua RT 01–03 | hanya RT-nya |
+| `harjo` | Harjo | hanya RT 04 |
+| `maskuri` | Maskuri | hanya RT 05 |
+
+Password awal semua akun `admin123` — **segera ganti** lewat dashboard (Ganti Password). Profil settings ikut diubah ke RW 05. Setelah itu isi data warga/KK/iuran lewat menu masing-masing.
+
 ## Multi-RT — Satu Aplikasi untuk Se-RW
 
 Aplikasi dirancang untuk **satu RW dengan banyak RT** (mis. RW 03 dengan RT 05 & RT 06):
