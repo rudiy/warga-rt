@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const H = require('../utils/helpers');
+const wa = require('../utils/wa');
 
 const KATEGORI = ['Lingkungan', 'Infrastruktur', 'Keamanan', 'Kebersihan', 'Lain'];
 const STATUS = ['Menunggu', 'Dikerjakan', 'Selesai'];
@@ -137,9 +138,16 @@ exports.postPengumumanTambah = (req, res) => {
     }
   }
 
-  db.prepare('INSERT INTO pengumuman (rt_id, tipe, judul, isi, tanggal_acara, jam, lokasi, user_id) VALUES (?,?,?,?,?,?,?,?)')
-    .run(rt_id, tipe, judul, isi, tanggal_acara, jam, lokasi, u.id);
+  const pengumumanId = db.prepare('INSERT INTO pengumuman (rt_id, tipe, judul, isi, tanggal_acara, jam, lokasi, user_id) VALUES (?,?,?,?,?,?,?,?)')
+    .run(rt_id, tipe, judul, isi, tanggal_acara, jam, lokasi, u.id).lastInsertRowid;
   const asal = rt_id == null ? 'seluruh RW' : ((db.prepare('SELECT kode FROM rt WHERE id=?').get(rt_id) || {}).kode || 'RT');
+  if (req.body.wa_blast) {
+    const c = wa.cfg();
+    if (!c.enabled) return flashBack(res, tipe + ' disimpan, tapi WhatsApp belum aktif (Pengaturan › Notifikasi WhatsApp) — pengumuman TIDAK dikirim ke WA.', '/aduan?tab=pengumuman');
+    const base = process.env.APP_URL || (req.protocol + '://' + req.get('host'));
+    wa.kirimBlast(pengumumanId, base).catch((e) => console.error('Blast WA:', e.message));
+    return flashBack(res, tipe + ' berhasil ditambahkan untuk ' + asal + '. Blast WA berjalan di latar belakang — pantau di Pengaturan › Log WhatsApp.', '/aduan?tab=pengumuman');
+  }
   return flashBack(res, tipe + ' berhasil ditambahkan untuk ' + asal + '.', '/aduan?tab=pengumuman');
 };
 

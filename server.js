@@ -39,6 +39,7 @@ app.use((req, res, next) => {
   res.locals.path = req.path;
   res.locals.H = H;
   res.locals.currentYear = new Date().getFullYear();
+  res.locals.currentMonth = new Date().getMonth() + 1;
   if (res.locals.user) {
     res.locals.rtList = db.prepare('SELECT * FROM rt WHERE aktif = 1 ORDER BY kode').all();
     let rtScope = H.scopeRt(req);
@@ -81,6 +82,14 @@ app.use((req, res) => {
 
 // Auto-init database + seed saat pertama kali dijalankan
 seedIfEmpty();
+
+// Scheduler pengingat iuran WhatsApp otomatis (dicek tiap jam; anti-duplikat per periode via wa_log)
+const wa = require('./utils/wa');
+async function tickWa() {
+  try { await wa.cekOtomatis(); } catch (e) { console.error('Scheduler WA:', e.message); }
+}
+setInterval(tickWa, 60 * 60 * 1000);
+setTimeout(tickWa, 30 * 1000); // cek sekali tak lama setelah start
 
 app.listen(PORT, () => {
   console.log('============================================');

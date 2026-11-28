@@ -26,6 +26,13 @@ for (const col of ['ttd_url', 'stempel_url']) {
   if (!hasCol('rt', col)) db.prepare(`ALTER TABLE rt ADD COLUMN ${col} TEXT DEFAULT ''`).run();
 }
 
+// Kolom notifikasi WhatsApp (Fonnte) pada settings + nomor kuitansi pada setoran
+const addCol = (table, col, ddl) => { if (!hasCol(table, col)) db.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${ddl}`).run(); };
+addCol('settings', 'wa_enabled', 'INTEGER NOT NULL DEFAULT 0');
+addCol('settings', 'wa_token', "TEXT DEFAULT ''");
+addCol('settings', 'wa_reminder_day', 'INTEGER NOT NULL DEFAULT 25');
+addCol('iuran_setoran', 'nomor_kuitansi', "TEXT DEFAULT ''");
+
 // Migrasi multi-RT: database single-tenant lama diubah in-place,
 // seluruh data lama menjadi milik satu RT pertama (dibuat dari profil settings).
 function migrateMultiRt() {

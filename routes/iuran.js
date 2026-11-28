@@ -31,6 +31,12 @@ router.post('/verifikasi/:id/tolak', pengurus, c.tolak);
 // Tandai lunas tunai oleh pengurus
 router.post('/bayar-tunai/:tagihanId', pengurus, c.bayarTunai);
 
+// Cetak kuitansi thermal (pengurus: RT scope; warga: kuitansi KK sendiri)
+router.get('/kuitansi/:id', c.kuitansi);
+
+// Kirim pengingat iuran via WhatsApp (manual)
+router.post('/pengingat', pengurus, c.pengingat);
+
 // Export matriks CSV
 router.get('/export/:tahun.csv', pengurus, c.exportCsv);
 

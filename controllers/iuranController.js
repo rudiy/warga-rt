@@ -1,6 +1,7 @@
 const multer = require('multer');
 const db = require('../config/db');
 const H = require('../utils/helpers');
+const wa = require('../utils/wa');
 
 // Upload bukti transfer: memoryStorage, field 'bukti', max 4MB, gambar saja
 const upload = multer({
@@ -29,9 +30,25 @@ function denyRt(res, pesan) {
   return res.render('error', { title: 'Akses Ditolak', message: pesan || 'Data ini bukan milik RT Anda.' });
 }
 
+// Nomor kuitansi urut per RT per tahun: KT-007/RT05/XI/2026
+function nomorKuitansi(rtId, tanggal) {
+  const d = tanggal ? new Date(String(tanggal).replace(' ', 'T')) : new Date();
+  const tahun = d.getFullYear();
+  const cnt = db.prepare(`
+    SELECT COUNT(*) AS c FROM iuran_setoran s JOIN kk k ON k.id = s.kk_id
+    WHERE k.rt_id = ? AND s.status = 'Diterima' AND s.nomor_kuitansi != ''
+      AND substr(s.verified_at, 1, 4) = ?`).get(rtId, String(tahun)).c;
+  const kode = (db.prepare('SELECT kode FROM rt WHERE id = ?').get(rtId) || {}).kode || '';
+  return 'KT-' + H.nomorSurat(cnt + 1, tanggal, kode);
+}
+
+// Basis URL utk tautan kuitansi di pesan WA
+function baseUrl(req) {
+  return process.env.APP_URL || (req.protocol + '://' + req.get('host'));
+}
+
 // RT target untuk pembuatan data baru: pengurus RT otomatis, pengurus RW wajib memilih
-function targetRt(req, res, redirect) {
-  const scope = H.scopeRt(req);
+function targetRt(req, res, redirect) {  const scope = H.scopeRt(req);
   if (scope) return scope;
   const picked = db.prepare('SELECT id FROM rt WHERE id = ? AND aktif = 1')
     .get(parseIntSafe(req.body.rt_id, 0));
@@ -334,9 +351,14 @@ exports.terima = (req, res) => {
       .run(kkRtId, 'masuk', H.today(), 'Iuran',
         `Iuran ${type ? type.nama : ''} ${s.bulan}/${s.tahun} KK ${kk ? kk.blok : s.kk_id}`,
         s.jumlah, s.bukti_url || '', u.id);
+    // Terbitkan nomor kuitansi
+    const noKuitansi = nomorKuitansi(kkRtId, H.today());
+    db.prepare("UPDATE iuran_setoran SET nomor_kuitansi=? WHERE id=?").run(noKuitansi, id);
+    return noKuitansi;
   });
-  doTerima();
-  flash(res, `Setoran ${type ? type.nama : ''} ${s.bulan}/${s.tahun} KK ${kk ? kk.blok : ''} DITERIMA — kas bertambah ${H.formatRp(s.jumlah)}.`);
+  const noKuitansi = doTerima();
+  wa.kirimKuitansi(id, baseUrl(req)).catch((e) => console.error('WA kuitansi:', e.message));
+  flash(res, `Setoran ${type ? type.nama : ''} ${s.bulan}/${s.tahun} KK ${kk ? kk.blok : ''} DITERIMA (${noKuitansi}) — kas bertambah ${H.formatRp(s.jumlah)}.`);
   res.redirect('/iuran/verifikasi');
 };
 
@@ -367,14 +389,22 @@ exports.bayarTunai = (req, res) => {
   const scope = H.scopeRt(req);
   if (scope != null && t.rt_id !== scope) return denyRt(res, 'Tagihan KK ini bukan milik RT Anda.');
   if (t.status === 'Lunas') { flash(res, 'Tagihan sudah lunas.'); return res.redirect('/iuran?tahun=' + t.tahun); }
+  let setoranId = null;
   const doBayar = db.transaction(() => {
     db.prepare("UPDATE iuran_tagihan SET status='Lunas' WHERE id=?").run(id);
     db.prepare('INSERT INTO kas_transaksi (rt_id, tipe, tanggal, kategori, keterangan, jumlah, user_id) VALUES (?,?,?,?,?,?,?)')
       .run(t.rt_id, 'masuk', H.today(), 'Iuran', `Iuran ${t.jenis} ${t.bulan}/${t.tahun} KK ${t.blok}`, t.jumlah, u.id);
+    // Rekam sebagai setoran Tunai (Diterima) agar ada kuitansi tercetak
+    setoranId = db.prepare(`
+      INSERT INTO iuran_setoran (kk_id, user_id, iuran_type_id, bulan, tahun, jumlah, metode, status, verifier_id, verified_at, catatan)
+      VALUES (?,?,?,?,?,?, 'Tunai', 'Diterima', ?, datetime('now','localtime'), 'Dicatat tunai (jemput bola)')`)
+      .run(t.kk_id, u.id, t.iuran_type_id, t.bulan, t.tahun, t.jumlah, u.id).lastInsertRowid;
+    db.prepare('UPDATE iuran_setoran SET nomor_kuitansi=? WHERE id=?').run(nomorKuitansi(t.rt_id, H.today()), setoranId);
   });
   doBayar();
-  flash(res, `Pembayaran tunai ${H.formatRp(t.jumlah)} untuk ${t.jenis} ${H.BULAN_ID[t.bulan - 1]} ${t.tahun} KK ${t.blok} dicatat. Kas masuk.`);
-  res.redirect('/iuran?tahun=' + t.tahun);
+  wa.kirimKuitansi(setoranId, baseUrl(req)).catch((e) => console.error('WA kuitansi:', e.message));
+  // Langsung ke halaman kuitansi: bendahara jemput bola tinggal cetak di HP
+  res.redirect('/iuran/kuitansi/' + setoranId + '?ok=' + encodeURIComponent(t.jenis + ' ' + t.bulan + '/' + t.tahun + ' KK ' + t.blok + ' tercatat lunas'));
 };
 
 // ================= EXPORT CSV =================
@@ -393,4 +423,57 @@ exports.exportCsv = (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename=iuran-matriks-${tahun}.csv`);
   res.send(H.toCsv(data));
+};
+
+// ==================== KUITANSI (cetak thermal) ====================
+
+exports.kuitansi = (req, res) => {
+  const u = req.session.user;
+  const id = parseIntSafe(req.params.id, 0);
+  const s = db.prepare(`
+    SELECT s.*, it.nama AS jenis, k.nomor_kk, k.blok, k.rt_id, k.alamat,
+           rt.kode AS rt_kode, v.nama AS verifier
+    FROM iuran_setoran s
+    JOIN iuran_type it ON it.id = s.iuran_type_id
+    JOIN kk k ON k.id = s.kk_id
+    LEFT JOIN rt ON rt.id = k.rt_id
+    LEFT JOIN users v ON v.id = s.verifier_id
+    WHERE s.id = ? AND s.status = 'Diterima'`).get(id);
+  if (!s) { flash(res, 'Kuitansi tidak ditemukan (setoran belum Diterima / tidak ada).'); return res.redirect('/iuran'); }
+  if (u.role === 'warga') {
+    if (Number(s.kk_id) !== Number(u.kk_id)) return denyRt(res, 'Kuitansi ini bukan milik Anda.');
+  } else {
+    const scope = H.scopeRt(req);
+    if (scope != null && Number(s.rt_id) !== Number(scope)) return denyRt(res, 'Kuitansi ini milik RT lain.');
+  }
+  let noKuitansi = s.nomor_kuitansi;
+  if (!noKuitansi) {
+    noKuitansi = nomorKuitansi(s.rt_id, s.verified_at || H.today());
+    db.prepare('UPDATE iuran_setoran SET nomor_kuitansi=? WHERE id=?').run(noKuitansi, id);
+  }
+  const settings = db.prepare('SELECT * FROM settings WHERE id=1').get();
+  const kepala = db.prepare("SELECT nama FROM warga WHERE kk_id=? AND status_keluarga='Kepala Keluarga'").get(s.kk_id);
+  const lebar = (String(req.query.lebar || '').replace(/[^0-9]/g, '') === '58') ? 58 : 80;
+  res.render('iuran/kuitansi', {
+    title: 'Kuitansi', s, noKuitansi, settings,
+    kepala: kepala ? kepala.nama : '(tanpa nama)', lebar,
+    ok: String(req.query.ok || ''),
+  });
+};
+
+// ==================== PENGINGAT WHATSAPP (manual) ====================
+
+exports.pengingat = (req, res) => {
+  const bulan = parseIntSafe(req.body.bulan, new Date().getMonth() + 1);
+  const tahun = parseIntSafe(req.body.tahun, new Date().getFullYear());
+  const rtId = H.scopeRt(req);
+  const c = wa.cfg();
+  if (!c.enabled) {
+    flash(res, 'WhatsApp belum aktif. Isi token Fonnte & aktifkan di Pengaturan › Notifikasi WhatsApp.');
+    return res.redirect('/iuran');
+  }
+  wa.kirimPengingat(rtId, bulan, tahun, baseUrl(req)).then((r) => {
+    flash(res, `Pengingat ${H.BULAN_ID[bulan - 1]} ${tahun}: ${r.sent} terkirim, ${r.skip} dilewati, ${r.fail} gagal.`);
+    res.redirect('/iuran');
+  }).catch((e) => { flash(res, 'Gagal mengirim pengingat: ' + e.message); res.redirect('/iuran'); });
 };

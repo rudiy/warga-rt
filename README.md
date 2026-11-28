@@ -56,7 +56,8 @@ sistem-rt-digital/
 
 4. Buka browser: **http://localhost:3000**
 
-> Variabel konfigurasi diletakkan di file **`.env`** di folder proyek (lihat `.env.example`): `PORT` (default 3000), `DB_PATH`, `SESSION_SECRET`. Nilai environment asli selalu menang atas `.env`.
+> Variabel konfigurasi diletakkan di file **`.env`** di folder proyek (lihat `.env.example`): `PORT` (default 3000), `DB_PATH`, `SESSION_SECRET`, dan `APP_URL` (alamat publik aplikasi, dipakai untuk tautan kuitansi di pesan WhatsApp — contoh `https://warga.harapanrudijaya.my.id`). Nilai environment asli selalu menang atas `.env`.
+> **Update dari versi lama:** jalankan `npm install` (menambah dependensi `xlsx` untuk impor Excel) lalu `pm2 restart` — migrasi kolom & tabel WhatsApp berjalan otomatis saat boot.
 > Seed ulang manual (jika database kosong): `npm run seed`.
 
 ## Akun Demo
@@ -128,6 +129,24 @@ Aplikasi dirancang untuk **satu RW dengan banyak RT** (mis. RW 03 dengan RT 05 &
 - Papan pengumuman & agenda (kerja bakti, rapat, posyandu).
 - Kotak aduan warga dengan foto + status penanganan & balasan pengurus.
 - Inventaris aset RT + riwayat peminjaman.
+
+### 📥 Impor Massal KK & Warga
+- Menu **Impor** di halaman Data KK (`/kk/import`) untuk mengisi banyak warga sekaligus dari **Excel (.xlsx/.xls) atau CSV**.
+- Satu baris = satu warga; baris dengan `nomor_kk` sama otomatis dikelompokkan ke KK yang sama (KK baru dibuat otomatis).
+- Header fleksibel (sinonim: `no_kk`, `jk`, `hp`/`wa`/`telepon`, dll), tanggal DD/MM/YYYY atau YYYY-MM-DD, deduplikasi lewat NIK.
+- Unduh **template CSV** siap isi; laporan baris berhasil/dilewati/gagal beserta alasannya.
+- ⚠️ Di Excel, set kolom **NIK & Nomor KK sebagai Teks** (atau ekspor ke CSV) agar 16 digit tidak berubah jadi notasi ilmiah.
+
+### 📲 Notifikasi WhatsApp Otomatis (Fonnte)
+- Diaktifkan di **Pengaturan › Notifikasi WhatsApp**: isi Token Fonnte (dari [fonnte.com](https://www.fonnte.com)), tentukan **tanggal pengingat** (1–28), lalu aktifkan.
+- **Pengingat iuran bulanan otomatis** ke nomor WA Kepala Keluarga yang belum lunas (sekali per bulan, cek rutin tiap jam). Tersedia juga tombol **Pengingat WA** manual di matriks iuran.
+- **Kuitansi digital otomatis** terkirim saat pembayaran diterima/diverifikasi.
+- **Blast pengumuman** via centang saat membuat pengumuman (jangkauan mengikuti RT pengumuman).
+- Semua pesan dicatat di **Log WhatsApp** (Pengaturan) + ada **tes kirim**. Butuh `APP_URL` di `.env` agar tautan kuitansi di pesan WA benar.
+
+### 🧾 Cetak Kuitansi Thermal (58mm/80mm)
+- Untuk bendahara yang menarik iuran **keliling (door-to-door)** dengan HP + printer Bluetooth.
+- Pembayaran tunai langsung membuka halaman kuitansi siap cetak; lebar **58mm/80mm** bisa diganti, tombol **Cetak** memakai dialog print browser.
 
 ## RBAC — Ringkas Hak Akses
 

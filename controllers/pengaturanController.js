@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
+const wa = require('../utils/wa');
 
 const ROLES = ['admin', 'bendahara', 'sekretaris', 'warga'];
 // Role yang boleh dibuat/diubah oleh admin tingkat RT (tanpa promosi sesama admin)
@@ -80,9 +81,10 @@ exports.getIndex = (req, res) => {
   `).all(rtId, rtId);
   const daftarKK = daftarKkScope(rtId);
   const rtRows = db.prepare('SELECT id, kode FROM rt WHERE aktif = 1 ORDER BY kode').all();
+  const waLog = db.prepare('SELECT * FROM wa_log ORDER BY created_at DESC LIMIT 25').all();
   res.render('pengaturan/index', {
     title: 'Pengaturan', settings, users, daftarKK, ROLES,
-    rtRows, isRw: isRwAdmin(u), rtId, gabungan: rtId == null,
+    rtRows, isRw: isRwAdmin(u), rtId, gabungan: rtId == null, waLog,
   });
 };
 
@@ -244,4 +246,22 @@ exports.postUserHapus = (req, res) => {
     return flashBack(res, 'Gagal menghapus user: ' + e.message, '/pengaturan');
   }
   return flashBack(res, 'User "' + usr.username + '" berhasil dihapus.', '/pengaturan');
+};
+
+// POST /pengaturan/wa — simpan konfigurasi notifikasi WhatsApp (Fonnte)
+exports.postWa = (req, res) => {
+  const enabled = req.body.wa_enabled ? 1 : 0;
+  const token = String(req.body.wa_token || '').trim();
+  const day = Math.min(28, Math.max(1, parseInt(req.body.wa_reminder_day, 10) || 25));
+  if (enabled && !token) return flashBack(res, 'Aktifkan memerlukan Token Fonnte terisi.', '/pengaturan');
+  db.prepare('UPDATE settings SET wa_enabled=?, wa_token=?, wa_reminder_day=? WHERE id=1').run(enabled, token, day);
+  flashBack(res, enabled ? 'Notifikasi WhatsApp disimpan & AKTIF.' : 'Pengaturan WhatsApp disimpan (nonaktif).', '/pengaturan');
+};
+
+// POST /pengaturan/wa-test — kirim pesan tes ke nomor yang diinput
+exports.postWaTest = (req, res) => {
+  const nomor = String(req.body.test_nomor || '').trim();
+  wa.kirimTes(nomor).then((r) => {
+    flashBack(res, r.ok ? 'Pesan tes terkirim ke ' + nomor + '.' : 'Tes gagal: ' + r.detail, '/pengaturan');
+  }).catch((e) => flashBack(res, 'Tes gagal: ' + e.message, '/pengaturan'));
 };

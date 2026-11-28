@@ -285,6 +285,10 @@
         <label class="form-label small fw-semibold">Isi</label>
         <textarea name="isi" class="form-control" rows="4" required></textarea>
       </div>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="wa_blast" value="1" id="chkWaBlast">
+        <label class="form-check-label small" for="chkWaBlast"><i class="bi bi-whatsapp text-success me-1"></i>Kirim juga ke WhatsApp seluruh KK<%= rtScope ? ' RT ini' : ' (sesuai jangkauan pengumuman)' %></label>
+      </div>
       <div class="row g-2" id="grpAgenda">
         <div class="col-6">
           <label class="form-label small fw-semibold">Tanggal Acara</label>

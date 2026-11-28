@@ -2,6 +2,7 @@
 <% const roleLabel = { admin: 'Ketua RT', sekretaris: 'Sekretaris', bendahara: 'Bendahara', warga: 'Warga' }; %>
 <% const roleWarna = { admin: 'primary', sekretaris: 'info', bendahara: 'warning', warga: 'secondary' }; %>
 <% const roleOpts = isRw ? ROLES : ROLES.filter(r => r !== 'admin'); %>
+<% const waOn = !!settings.wa_enabled; %>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h5 class="mb-0 fw-bold"><i class="bi bi-gear me-1"></i>Pengaturan
     <span class="badge text-bg-<%= isRw ? 'primary' : 'light' %> <%= isRw ? '' : 'border' %> align-middle ms-1" style="font-size:.7rem">
@@ -129,6 +130,63 @@
   </div>
 </div>
 
+<!-- ============ NOTIFIKASI WHATSAPP (Fonnte) ============ -->
+<div class="card mt-3">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h6 class="fw-bold mb-0"><i class="bi bi-whatsapp text-success me-1"></i>Notifikasi WhatsApp (Fonnte)</h6>
+      <span class="badge text-bg-<%= waOn ? 'success' : 'secondary' %> badge-status"><%= waOn ? 'AKTIF' : 'Nonaktif' %></span>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <form method="post" action="/pengaturan/wa">
+          <div class="mb-2"><label class="form-label small fw-semibold">Token Fonnte</label>
+            <input type="text" name="wa_token" class="form-control" value="<%= settings.wa_token || '' %>" placeholder="temp_xxxxxxxx" autocomplete="off"></div>
+          <div class="row g-2 align-items-end">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Tanggal Pengingat Otomatis</label>
+              <div class="input-group">
+                <span class="input-group-text">Tgl</span>
+                <input type="number" name="wa_reminder_day" class="form-control" min="1" max="28" value="<%= settings.wa_reminder_day || 25 %>">
+              </div>
+            </div>
+            <div class="col-6 form-check mt-4 ps-2">
+              <input class="form-check-input" type="checkbox" name="wa_enabled" value="1" id="chkWaOn" <%= waOn ? 'checked' : '' %>>
+              <label class="form-check-label small" for="chkWaOn">Aktifkan pengiriman WA</label>
+            </div>
+          </div>
+          <div class="form-text mb-2">Tiap tanggal tsb, KK dengan tagihan belum lunas bulan berjalan menerima pengingat otomatis (sekali per bulan). Berlaku juga untuk kuitansi digital &amp; blast pengumuman.</div>
+          <button class="btn btn-primary btn-sm text-nowrap"><i class="bi bi-check-lg me-1"></i>Simpan Pengaturan WA</button>
+        </form>
+      </div>
+      <div class="col-lg-5">
+        <div class="border rounded p-2 mb-2">
+          <div class="small fw-semibold mb-1">Kirim pesan tes</div>
+          <form method="post" action="/pengaturan/wa-test" class="d-flex gap-2">
+            <input type="text" name="test_nomor" class="form-control form-control-sm" placeholder="0812xxxxxxxx" required>
+            <button class="btn btn-outline-success btn-sm text-nowrap"><i class="bi bi-send"></i> Tes</button>
+          </form>
+          <div class="form-text">Butuh akun/token Fonnte aktif (fonnte.com). Token disimpan di database — jaga kerahasiaannya.</div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="my-3">
+    <h6 class="fw-bold small mb-2"><i class="bi bi-clock-history me-1"></i>Log WhatsApp <span class="text-muted fw-normal">(25 terbaru)</span></h6>
+    <% if (!waLog || !waLog.length) { %><p class="text-muted small mb-0">Belum ada pesan terkirim tercatat.</p><% } %>
+    <% (waLog||[]).slice(0,25).forEach(l => { %>
+      <div class="d-flex flex-wrap justify-content-between border-bottom py-1 small gap-1">
+        <span>
+          <span class="badge text-bg-<%= l.status==='sukses'?'success':'danger' %> badge-status me-1"><%= l.status %></span>
+          <span class="badge text-bg-light border badge-status me-1"><%= l.jenis.replace('_',' ') %></span>
+          <%= l.tujuan %>
+        </span>
+        <span class="text-muted"><%= H.fmtDateTime(l.created_at) %></span>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
 <!-- ============ MODAL: TAMBAH USER ============ -->
 <div class="modal fade" id="modalUserTambah" tabindex="-1">
   <div class="modal-dialog"><form class="modal-content" method="post" action="/pengaturan/users/tambah">
@@ -160,7 +218,6 @@
           <div class="form-text">Wajib dipilih untuk role bendahara/sekretaris. Untuk role warga, RT mengikuti KK yang ditautkan.</div>
         <% } else { %>
           <div><span class="badge text-bg-light border"><i class="bi bi-geo-alt me-1"></i><%= rtKode || 'RT Anda' %> (otomatis)</span></div>
-          <div class="form-text">Akun baru selalu tercatat untuk RT Anda.</div>
         <% } %>
       </div>
       <div class="mb-1" id="grpKkUser">
@@ -228,7 +285,6 @@
               <option value="<%= k.id %>" <%= usr.kk_id === k.id ? 'selected' : '' %>><%= k.blok %> — <%= k.nomor_kk %><%= isRw ? ' (' + (k.rt_kode || 'tanpa RT') + ')' : '' %></option>
             <% }); %>
           </select>
-          <div class="form-text">Hanya untuk role Warga; RT akun otomatis mengikuti KK yang ditautkan.</div>
         </div>
         <% if (diri) { %>
           <div class="alert alert-warning py-2 small mt-2 mb-0">

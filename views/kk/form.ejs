@@ -23,14 +23,13 @@
       <% } else { %>
       <div class="col-12 col-md-6">
         <label class="form-label">RT</label>
-        <div><span class="badge text-bg-primary"><%= rtKode || ('RT #' + rtScope) %></span> <span class="text-muted small">KK akan tercatat di RT Anda.</span></div>
+        <div><span class="badge text-bg-primary"><%= rtKode || ('RT #' + rtScope) %></span></div>
       </div>
       <% } %>
       <div class="col-12 col-md-6">
         <label class="form-label">Nomor KK <span class="text-danger">*</span></label>
         <input type="text" name="nomor_kk" class="form-control" maxlength="16" inputmode="numeric"
           placeholder="16 digit NIK / nomor kartu keluarga" value="<%= isEdit ? kk.nomor_kk : '' %>" required>
-        <div class="form-text">Nomor unik 16 digit sesuai kartu keluarga.</div>
       </div>
       <div class="col-6 col-md-3">
         <label class="form-label">Blok / Nomor Rumah <span class="text-danger">*</span></label>

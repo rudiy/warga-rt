@@ -19,7 +19,11 @@ CREATE TABLE IF NOT EXISTS settings (
   bendahara_nama TEXT DEFAULT 'Agus Salim',
   telp TEXT DEFAULT '0812-3456-7890',
   email TEXT DEFAULT 'rt05griyaasri@example.com',
-  logo_url TEXT DEFAULT ''
+  logo_url TEXT DEFAULT '',
+  -- Notifikasi WhatsApp (Fonnte)
+  wa_enabled INTEGER NOT NULL DEFAULT 0,
+  wa_token TEXT DEFAULT '',
+  wa_reminder_day INTEGER NOT NULL DEFAULT 25   -- tanggal kirim pengingat iuran otomatis (1-28)
 );
 
 -- Daftar RT di lingkungan RW (tenant data)
@@ -120,6 +124,7 @@ CREATE TABLE IF NOT EXISTS iuran_setoran (
   status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Diterima','Ditolak')),
   verifier_id INTEGER REFERENCES users(id),
   verified_at TEXT,
+  nomor_kuitansi TEXT DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
@@ -240,6 +245,20 @@ CREATE TABLE IF NOT EXISTS aset_pinjam (
   tanggal_kembali TEXT,
   status TEXT NOT NULL DEFAULT 'Dipinjam' CHECK (status IN ('Dipinjam','Kembali')),
   catatan TEXT
+);
+
+-- Log pengiriman WhatsApp (Fonnte). Dipakai untuk pencatatan & anti-duplikat pengingat bulanan.
+CREATE TABLE IF NOT EXISTS wa_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kk_id INTEGER REFERENCES kk(id) ON DELETE CASCADE,
+  tujuan TEXT NOT NULL,                 -- nomor WA yang dikirim
+  jenis TEXT NOT NULL CHECK (jenis IN ('pengingat_iuran','kuitansi','blast_pengumuman')),
+  periode TEXT,                         -- 'YYYY-MM' utk pengingat (kunci anti-duplikat), null utk lainnya
+  ref_id INTEGER,                       -- id baris terkait (setoran / pengumuman)
+  status TEXT NOT NULL CHECK (status IN ('sukses','gagal')),
+  pesan TEXT NOT NULL,                  -- isi pesan yang dikirim
+  detail TEXT,                          -- respons Fonnte / error
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_warga_kk ON warga(kk_id);

@@ -12,4 +12,9 @@ router.get('/edit/:id', c.formEdit);
 router.post('/edit/:id', c.edit);
 router.post('/hapus/:id', c.hapus);
 
+// Impor massal KK & warga dari CSV/Excel
+router.get('/import', c.formImport);
+router.get('/import/template', c.importTemplate);
+router.post('/import', c.importUpload.single('file'), c.doImport);
+
 module.exports = router;

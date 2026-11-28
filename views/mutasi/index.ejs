@@ -56,7 +56,7 @@
           <select name="status_hunian" class="form-select"><% HUNIAN.forEach(h => { %><option value="<%= h %>"><%= h %></option><% }); %></select>
         </div>
         <div class="mb-2"><label class="form-label small">Nomor KK Asal</label><input type="text" name="no_kk_asal" class="form-control" placeholder="Nomor KK sebelumnya (opsional)"></div>
-        <div class="mb-2"><label class="form-label small">Nomor KK Baru</label><input type="text" name="nomor_kk" class="form-control" maxlength="16" placeholder="Kosongkan untuk otomatis"><div class="form-text">Opsional — akan dibuat otomatis bila dikosongkan.</div></div>
+        <div class="mb-2"><label class="form-label small">Nomor KK Baru</label><input type="text" name="nomor_kk" class="form-control" maxlength="16" placeholder="Kosongkan untuk otomatis"></div>
         <div class="mb-2"><label class="form-label small">Tanggal Masuk</label><input type="date" name="tanggal_masuk" class="form-control" value="<%= today %>"></div>
         <% if (tampilRt) { %>
         <div class="mb-2">
