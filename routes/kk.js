@@ -15,6 +15,7 @@ router.post('/hapus/:id', c.hapus);
 // Impor massal KK & warga dari CSV/Excel
 router.get('/import', c.formImport);
 router.get('/import/template', c.importTemplate);
+router.get('/import/template-xlsx', c.importTemplateXlsx);
 router.post('/import', c.importUpload.single('file'), c.doImport);
 
 module.exports = router;

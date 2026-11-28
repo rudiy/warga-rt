@@ -263,6 +263,16 @@ exports.importTemplate = (req, res) => {
   res.send(H.toCsv(rows));
 };
 
+// GET /kk/import/template-xlsx -> unduh file template Excel siap isi (root proyek)
+exports.importTemplateXlsx = (req, res) => {
+  const f = require('path').join(__dirname, '..', 'template-impor-kk-warga.xlsx');
+  if (!require('fs').existsSync(f)) {
+    flash(res, 'File template Excel tidak ditemukan di server — pakai Template CSV, atau jalankan git pull di server.');
+    return res.redirect('/kk/import');
+  }
+  res.download(f, 'template-impor-kk-warga.xlsx');
+};
+
 // POST /kk/import  (multipart, field 'file')
 exports.doImport = (req, res) => {
   const rtList = db.prepare('SELECT id, kode FROM rt WHERE aktif = 1 ORDER BY kode').all();
