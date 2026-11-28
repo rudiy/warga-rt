@@ -40,6 +40,15 @@ body { background: var(--rt-bg); font-family: system-ui, -apple-system, "Segoe U
 }
 .bitem i { font-size: 1.25rem; }
 .bitem.active { color: var(--rt-primary); font-weight: 600; }
+.bottombar button.bitem { background: none; border: 0; }
+.more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; padding: .75rem 1rem 1.5rem; }
+.more-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: .7rem .2rem; border-radius: .7rem; background: #f8f9fc;
+  color: #334155; text-decoration: none; font-size: .72rem; text-align: center;
+}
+.more-item i { font-size: 1.35rem; color: var(--rt-primary-dark); }
+.more-item.active { outline: 2px solid var(--rt-primary); color: var(--rt-primary-dark); font-weight: 600; }
 
 .card { border: none; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); border-radius: .9rem; }
 .stat-card .stat-value { font-size: 1.45rem; font-weight: 700; color: var(--rt-primary-dark); }

@@ -4,22 +4,51 @@
 
   <!-- Bottom bar mobile -->
   <nav class="bottombar d-lg-none">
-    <% const bm = [
-      { href: '/dashboard', icon: 'speedometer2', label: 'Beranda', roles: ['admin','bendahara','sekretaris','warga'] },
+    <% const bmAll = [
+      { href: '/dashboard', icon: 'speedometer2', label: 'Beranda' },
       { href: '/iuran', icon: 'wallet2', label: 'Iuran', roles: ['admin','bendahara','warga'] },
       { href: '/kas', icon: 'cash-stack', label: 'Kas', roles: ['admin','bendahara'] },
-      { href: '/surat', icon: 'envelope-paper', label: 'Surat', roles: ['admin','sekretaris','warga'] },
       { href: '/warga', icon: 'people', label: 'Warga', roles: ['admin','sekretaris','bendahara'] },
       { href: '/kk', icon: 'card-text', label: 'KK', roles: ['admin','sekretaris'] },
-      { href: '/aduan', icon: 'megaphone', label: 'Aduan', roles: ['admin','bendahara','sekretaris','warga'] },
+      { href: '/aduan', icon: 'megaphone', label: 'Aduan' },
+      { href: '/surat', icon: 'envelope-paper', label: 'Surat', roles: ['admin','sekretaris','warga'] },
       { href: '/ronda', icon: 'moon-stars', label: 'Ronda', roles: ['admin','sekretaris','warga'] },
-      { href: '/aset', icon: 'archive', label: 'Aset', roles: ['admin','sekretaris','warga'] }
-    ].filter(m => m.roles.includes(user.role)).slice(0, 5); %>
+      { href: '/aset', icon: 'archive', label: 'Aset', roles: ['admin','sekretaris','warga'] },
+      { href: '/mutasi', icon: 'arrow-left-right', label: 'Mutasi Warga', roles: ['admin','sekretaris'] },
+      { href: '/iuran/verifikasi', icon: 'hourglass_split', label: 'Verifikasi Setoran', roles: ['admin','bendahara'] },
+      { href: '/rt-admin', icon: 'buildings', label: 'Daftar RT', roles: ['admin'], rw: true },
+      { href: '/pengaturan', icon: 'gear', label: 'Pengaturan', roles: ['admin'] }
+    ];
+    const bmFilt = bmAll.filter(m => (!m.roles || m.roles.includes(user.role)) && (!m.rw || !user.rt_id));
+    const bm = bmFilt.slice(0, 4);
+    const bmMore = bmFilt.slice(4);
+    const onPath = (h) => path === h || path.startsWith(h + '/');
+    const moreAktif = bmMore.some(m => onPath(m.href)); %>
     <% bm.forEach(m => { %>
-      <a class="bitem <%= path === m.href || path.startsWith(m.href + '/') ? 'active' : '' %>" href="<%= m.href %>">
+      <a class="bitem <%= onPath(m.href) ? 'active' : '' %>" href="<%= m.href %>">
         <i class="bi bi-<%= m.icon %>"></i><span><%= m.label %></span>
       </a>
     <% }); %>
+    <% if (bmMore.length) { %>
+      <button type="button" class="bitem <%= moreAktif ? 'active' : '' %>" data-bs-toggle="offcanvas" data-bs-target="#offMenuLain">
+        <i class="bi bi-grid-3x3-gap"></i><span>Lainnya</span>
+      </button>
+      <div class="offcanvas offcanvas-bottom" tabindex="-1" id="offMenuLain" aria-hidden="true">
+        <div class="offcanvas-header py-2">
+          <h6 class="offcanvas-title">Menu Lainnya</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+          <div class="more-grid">
+            <% bmMore.forEach(m => { %>
+              <a class="more-item <%= onPath(m.href) ? 'active' : '' %>" href="<%= m.href %>">
+                <i class="bi bi-<%= m.icon %>"></i><span><%= m.label %></span>
+              </a>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+    <% } %>
   </nav>
 <% } %>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
