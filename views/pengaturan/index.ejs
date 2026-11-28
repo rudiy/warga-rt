@@ -2,13 +2,13 @@
 <% const roleLabel = { admin: 'Ketua RT', sekretaris: 'Sekretaris', bendahara: 'Bendahara', warga: 'Warga' }; %>
 <% const roleWarna = { admin: 'primary', sekretaris: 'info', bendahara: 'warning', warga: 'secondary' }; %>
 <% const roleOpts = isRw ? ROLES : ROLES.filter(r => r !== 'admin'); %>
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h5 class="mb-0 fw-bold"><i class="bi bi-gear me-1"></i>Pengaturan
     <span class="badge text-bg-<%= isRw ? 'primary' : 'light' %> <%= isRw ? '' : 'border' %> align-middle ms-1" style="font-size:.7rem">
       <%= isRw ? 'Tingkat RW (semua RT)' : (rtKode || 'RT') %>
     </span>
   </h5>
-  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalUserTambah">
+  <button class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalUserTambah">
     <i class="bi bi-person-plus"></i> Tambah User
   </button>
 </div>

@@ -1,15 +1,15 @@
 <%- include('../partials/header') %>
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h5 class="mb-0 fw-bold"><i class="bi bi-megaphone me-1"></i>Pengumuman &amp; Aduan
     <% if (gabungan) { %><span class="badge text-bg-secondary align-middle ms-1" style="font-size:.7rem">Gabungan Semua RT</span><% } else if (rtKode) { %><span class="badge text-bg-light border align-middle ms-1" style="font-size:.7rem"><%= rtKode %></span><% } %>
   </h5>
   <div class="d-flex gap-2">
     <% if (isPengurus) { %>
-      <a class="btn btn-outline-secondary" href="/aduan/export.csv<%= (typeof filter === 'string' && filter) ? '?status=' + encodeURIComponent(filter) : '' %>">
+      <a class="btn btn-outline-secondary btn-sm text-nowrap" href="/aduan/export.csv<%= (typeof filter === 'string' && filter) ? '?status=' + encodeURIComponent(filter) : '' %>">
         <i class="bi bi-filetype-csv"></i> Export CSV
       </a>
     <% } %>
-    <button class="btn btn-primary btn-lg py-2 px-3" data-bs-toggle="modal" data-bs-target="#modalAduan">
+    <button class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalAduan">
       <i class="bi bi-plus-lg"></i> Buat Aduan
     </button>
   </div>
@@ -35,7 +35,7 @@
   <div class="tab-pane fade <%= aktifTab === 'pengumuman' ? 'show active' : '' %>" id="tabPengumuman" role="tabpanel">
     <% if (isPengurus) { %>
       <div class="d-flex justify-content-end mb-2">
-        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalPengumuman">
+        <button class="btn btn-outline-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalPengumuman">
           <i class="bi bi-plus-lg"></i> Tambah Pengumuman/Agenda
         </button>
       </div>
@@ -206,7 +206,7 @@
           <% } %>
 
           <% if (isPengurus) { %>
-            <button class="btn btn-outline-primary btn-lg w-100 mt-2 py-2" data-bs-toggle="modal" data-bs-target="#replyModal-<%= a.id %>">
+            <button class="btn btn-outline-primary btn-sm w-100 mt-2" data-bs-toggle="modal" data-bs-target="#replyModal-<%= a.id %>">
               <i class="bi bi-reply"></i> Balas / Ubah Status
             </button>
             <!-- Modal balas -->
