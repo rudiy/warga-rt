@@ -6,13 +6,52 @@
 body { background: var(--rt-bg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 
 .topbar {
-  background: linear-gradient(90deg, var(--rt-primary), #0ea5a0);
-  color: #fff; padding: .65rem 1rem;
+  background: linear-gradient(120deg, #0b5e57 0%, var(--rt-primary) 45%, #10b3a3 100%);
+  color: #fff; padding: .7rem 1.1rem;
   position: sticky; top: 0; z-index: 1030;
+  box-shadow: 0 2px 14px rgba(15, 118, 110, .28);
 }
-.brand-icon { font-size: 1.5rem; }
-.brand-title { font-weight: 700; line-height: 1.1; }
-.brand-sub { font-size: .72rem; opacity: .85; }
+.brand-icon {
+  font-size: 1.35rem; width: 40px; height: 40px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .16); border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+}
+.brand-title { font-weight: 800; line-height: 1.1; letter-spacing: .2px; font-size: 1.05rem; }
+.brand-sub { font-size: .72rem; opacity: .82; font-weight: 500; }
+
+/* Kontrol kanan topbar (gaya "kaca" transparan) */
+.rt-pill {
+  display: inline-flex; align-items: center; gap: .4rem;
+  background: rgba(255, 255, 255, .14); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px;
+  padding: .4rem .85rem; font-size: .85rem; font-weight: 600; line-height: 1;
+  transition: background .15s ease;
+}
+.rt-pill:hover, .rt-pill:focus { background: rgba(255, 255, 255, .26); color: #fff; }
+.rt-pill::after { margin-left: .1rem; vertical-align: middle; }
+.user-chip {
+  display: inline-flex; align-items: center; gap: .5rem;
+  background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px; padding: .2rem .8rem .2rem .2rem; color: #fff;
+  font-size: .85rem; font-weight: 600; max-width: 210px;
+}
+.user-chip .avatar {
+  width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%;
+  background: #fff; color: var(--rt-primary-dark);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .78rem; font-weight: 800; letter-spacing: .3px;
+}
+.user-chip .uname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+.user-chip .urole { opacity: .78; font-weight: 500; }
+.icon-btn {
+  width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .12);
+  color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;
+  transition: background .15s ease, transform .15s ease;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, .28); transform: translateY(-1px); }
+.topbar .badge.text-bg-light { border-radius: 999px; padding: .4rem .75rem; font-weight: 600; }
 
 .app-shell { display: flex; min-height: calc(100vh - 60px); }
 .sidebar {
@@ -84,15 +123,19 @@ body { background: var(--rt-bg); font-family: system-ui, -apple-system, "Segoe U
 
 /* HP besar & tablet portrait */
 @media (max-width: 767.98px) {
-  .brand-title { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .brand-icon { font-size: 1.2rem; }
+  .brand-title { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-icon { width: 34px; height: 34px; font-size: 1.1rem; border-radius: 10px; }
   .brand-sub { display: none; }
-  .topbar { padding: .5rem .75rem; }
+  .topbar { padding: .55rem .7rem; }
   .topbar > .d-flex:first-child { min-width: 0; }
   .topbar > .d-flex:first-child > div { min-width: 0; overflow: hidden; }
   .topbar > .d-flex:last-child { flex-shrink: 0; }
-  .topbar .badge.rounded-pill { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .gap-2 { gap: .4rem !important; }
+  .rt-pill { padding: .35rem .6rem; font-size: .78rem; }
+  .user-chip { padding: .12rem .6rem .12rem .12rem; font-size: .8rem; max-width: 150px; }
+  .user-chip .avatar { width: 26px; height: 26px; font-size: .7rem; }
+  .user-chip .uname { max-width: 70px; }
+  .icon-btn { width: 32px; height: 32px; font-size: .95rem; }
   .card-body { padding: .85rem; }
   .stat-card .stat-value { font-size: 1.05rem; }
   .stat-card .stat-label { font-size: .68rem; }
