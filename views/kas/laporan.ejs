@@ -1,0 +1,120 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-bar-graph me-1"></i>Laporan Keuangan <%= lap.tahun %>
+  <span class="badge text-bg-light align-middle"><%= rtKode || 'Gabungan Semua RT' %></span></h5>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <form method="get" action="/kas/laporan" class="d-flex gap-1">
+      <select name="tahun" class="form-select form-select-sm" onchange="this.form.submit()" style="width:auto">
+        <% tahunList.forEach(y => { %><option value="<%= y %>" <%= y === tahun ? 'selected' : '' %>><%= y %></option><% }); %>
+      </select>
+    </form>
+    <a href="/kas/cetak?tahun=<%= tahun %>" class="btn btn-sm btn-outline-dark"><i class="bi bi-printer"></i> Cetak PDF</a>
+    <a href="/kas/laporan.csv?tahun=<%= tahun %>" class="btn btn-sm btn-outline-success"><i class="bi bi-filetype-csv"></i> Export Excel/CSV</a>
+    <a href="/kas" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> BKU</a>
+  </div>
+</div>
+
+<!-- Ringkasan -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem"><%= H.formatRp(lap.awal) %></div><div class="stat-label">Saldo Awal Tahun</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#065f46"><%= H.formatRp(lap.totalMasuk) %></div><div class="stat-label">Total Pemasukan</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#991b1b"><%= H.formatRp(lap.totalKeluar) %></div><div class="stat-label">Total Pengeluaran</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem"><%= H.formatRp(lap.akhir) %></div><div class="stat-label">Saldo Akhir Tahun</div>
+  </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Bulan</th><th class="text-end">Masuk</th><th class="text-end">Keluar</th><th class="text-end">Saldo Akhir</th></tr>
+          </thead>
+          <tbody>
+            <% lap.monthly.forEach(m => { %>
+              <tr>
+                <td class="small fw-semibold"><%= m.nama %></td>
+                <td class="small text-end text-success"><%= m.masuk ? H.formatRp(m.masuk) : '-' %></td>
+                <td class="small text-end text-danger"><%= m.keluar ? H.formatRp(m.keluar) : '-' %></td>
+                <td class="small text-end fw-semibold"><%= H.formatRp(m.saldo) %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+          <tfoot class="table-light">
+            <tr><td class="small fw-bold">JUMLAH</td>
+              <td class="text-end small fw-bold text-success"><%= H.formatRp(lap.totalMasuk) %></td>
+              <td class="text-end small fw-bold text-danger"><%= H.formatRp(lap.totalKeluar) %></td>
+              <td class="text-end small fw-bold"><%= H.formatRp(lap.akhir) %></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow me-1"></i>Arus Kas 12 Bulan <%= lap.tahun %></h6>
+      <canvas id="lapChart" height="150"></canvas>
+    </div></div>
+  </div>
+</div>
+
+<% if (!rtScope && perRt && perRt.length) { %>
+<div class="card mt-3"><div class="card-body p-0">
+  <div class="card-body py-2 border-bottom">
+    <h6 class="fw-bold mb-0"><i class="bi bi-diagram-3 me-1"></i>Rincian Kas per RT — <%= lap.tahun %></h6>
+    <div class="text-muted" style="font-size:.78rem">Kas bersifat per RT. Angka di bawah melengkapi tabel gabungan <%= rtList.length %> RT di lingkungan RW.</div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>RT</th><th class="text-end">Pemasukan <%= lap.tahun %></th><th class="text-end">Pengeluaran <%= lap.tahun %></th><th class="text-end">Total Saldo Kas</th></tr>
+      </thead>
+      <tbody>
+        <% perRt.forEach(r => { %>
+          <tr>
+            <td class="small fw-semibold"><span class="badge text-bg-info badge-status me-1"><%= r.rt_kode || 'Tanpa RT' %></span></td>
+            <td class="small text-end text-success"><%= r.masuk ? H.formatRp(r.masuk) : '-' %></td>
+            <td class="small text-end text-danger"><%= r.keluar ? H.formatRp(r.keluar) : '-' %></td>
+            <td class="small text-end fw-bold"><%= H.formatRp(r.saldo) %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+      <tfoot class="table-light">
+        <tr><td class="small fw-bold">JUMLAH SEMUA RT</td>
+          <td class="text-end small fw-bold text-success"><%= H.formatRp(perRt.reduce((a, r) => a + r.masuk, 0)) %></td>
+          <td class="text-end small fw-bold text-danger"><%= H.formatRp(perRt.reduce((a, r) => a + r.keluar, 0)) %></td>
+          <td class="text-end small fw-bold"><%= H.formatRp(perRt.reduce((a, r) => a + r.saldo, 0)) %></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div></div>
+<% } %>
+
+<p class="text-muted small mt-3">
+  <i class="bi bi-building"></i> <%= rtKode ? rtKode + ' — ' : 'Gabungan semua RT · ' %><%= settings.nama_rt %> — <%= settings.nama_perumahan %>,
+  <%= settings.kelurahan %>, <%= settings.kota %> · Dicetak: <%= H.fmtDate(H.today()) %>
+</p>
+
+<script>
+const data = <%- H.scriptJson(chartJson) %>;
+new Chart(document.getElementById('lapChart'), {
+  type: 'bar',
+  data: { labels: data.labels, datasets: [
+    { label: 'Pemasukan', data: data.masuk, backgroundColor: '#0d9488', borderRadius: 4 },
+    { label: 'Pengeluaran', data: data.keluar, backgroundColor: '#f59e0b', borderRadius: 4 },
+    { label: 'Saldo', data: data.saldo, type: 'line', borderColor: '#2563eb', backgroundColor: '#2563eb', tension: .3, yAxisID: 'y' }
+  ]},
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: v => (v / 1000) + 'rb' } } } }
+});
+</script>
+<%- include('../partials/footer') %>

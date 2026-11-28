@@ -1,0 +1,112 @@
+<%- include('../partials/header') %>
+<% const tampilRt = !rtScope; const kolomRiwayat = tampilRt ? 9 : 8; %>
+<h5 class="mb-3 fw-bold"><i class="bi bi-arrow-left-right me-1"></i>Mutasi Warga</h5>
+
+<div class="row g-3 mb-3">
+  <!-- Pindah -->
+  <div class="col-12 col-lg-4">
+    <div class="card h-100"><form method="post" action="/mutasi/pindah">
+      <div class="card-header py-2"><i class="bi bi-box-arrow-right text-warning me-1"></i><strong>Tanda Pindah</strong></div>
+      <div class="card-body">
+        <div class="mb-2">
+          <label class="form-label small">Pilih KK <span class="text-danger">*</span></label>
+          <select name="kk_id" class="form-select" required>
+            <option value="">-- KK Aktif --</option>
+            <% kkAktif.forEach(k => { %><option value="<%= k.id %>"><%= k.blok %> · <%= k.nomor_kk %> (<%= k.nama_kapala || 'tanpa KK' %>)<%= tampilRt && k.rt_kode ? ' · ' + k.rt_kode : '' %></option><% }); %>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label small">Tanggal Keluar</label><input type="date" name="tanggal_keluar" class="form-control" value="<%= today %>"></div>
+        <div class="mb-2"><label class="form-label small">Catatan</label><textarea name="catatan" class="form-control" rows="2" placeholder="Tujuan pindah, dll."></textarea></div>
+      </div>
+      <div class="card-footer bg-white d-grid"><button class="btn btn-warning">Simpan Pindah</button></div>
+    </form></div>
+  </div>
+
+  <!-- Meninggal -->
+  <div class="col-12 col-lg-4">
+    <div class="card h-100"><form method="post" action="/mutasi/meninggal">
+      <div class="card-header py-2"><i class="bi bi-heartbreak text-danger me-1"></i><strong>Tanda Meninggal</strong></div>
+      <div class="card-body">
+        <div class="mb-2">
+          <label class="form-label small">Pilih KK <span class="text-danger">*</span></label>
+          <select name="kk_id" class="form-select" required>
+            <option value="">-- KK Aktif --</option>
+            <% kkAktif.forEach(k => { %><option value="<%= k.id %>"><%= k.blok %> · <%= k.nomor_kk %> (<%= k.nama_kapala || 'tanpa KK' %>)<%= tampilRt && k.rt_kode ? ' · ' + k.rt_kode : '' %></option><% }); %>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label small">Tanggal Keluar</label><input type="date" name="tanggal_keluar" class="form-control" value="<%= today %>"></div>
+        <div class="mb-2"><label class="form-label small">Catatan</label><textarea name="catatan" class="form-control" rows="2" placeholder="Keterangan, dll."></textarea></div>
+      </div>
+      <div class="card-footer bg-white d-grid"><button class="btn btn-danger">Simpan Meninggal</button></div>
+    </form></div>
+  </div>
+
+  <!-- Datang -->
+  <div class="col-12 col-lg-4">
+    <div class="card h-100" id="datang"><form method="post" action="/mutasi/datang">
+      <div class="card-header py-2"><i class="bi bi-person-plus text-success me-1"></i><strong>Warga Datang Baru</strong></div>
+      <div class="card-body">
+        <div class="mb-2"><label class="form-label small">Nama Kepala Keluarga <span class="text-danger">*</span></label><input type="text" name="nama" class="form-control" required></div>
+        <div class="mb-2"><label class="form-label small">NIK <span class="text-danger">*</span></label><input type="text" name="nik" class="form-control" maxlength="16" inputmode="numeric" pattern="\d{16}" placeholder="16 digit" required></div>
+        <div class="row g-2">
+          <div class="col-6 mb-2"><label class="form-label small">Blok <span class="text-danger">*</span></label><input type="text" name="blok" class="form-control" placeholder="A-01" required></div>
+          <div class="col-6 mb-2"><label class="form-label small">Kelamin</label><select name="jenis_kelamin" class="form-select"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+        </div>
+        <div class="mb-2"><label class="form-label small">Status Hunian</label>
+          <select name="status_hunian" class="form-select"><% HUNIAN.forEach(h => { %><option value="<%= h %>"><%= h %></option><% }); %></select>
+        </div>
+        <div class="mb-2"><label class="form-label small">Nomor KK Asal</label><input type="text" name="no_kk_asal" class="form-control" placeholder="Nomor KK sebelumnya (opsional)"></div>
+        <div class="mb-2"><label class="form-label small">Nomor KK Baru</label><input type="text" name="nomor_kk" class="form-control" maxlength="16" placeholder="Kosongkan untuk otomatis"><div class="form-text">Opsional — akan dibuat otomatis bila dikosongkan.</div></div>
+        <div class="mb-2"><label class="form-label small">Tanggal Masuk</label><input type="date" name="tanggal_masuk" class="form-control" value="<%= today %>"></div>
+        <% if (tampilRt) { %>
+        <div class="mb-2">
+          <label class="form-label small">RT Tujuan <span class="text-danger">*</span></label>
+          <select name="rt_id" class="form-select" required>
+            <option value="">-- Pilih RT --</option>
+            <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+          </select>
+          <div class="form-text">Anda pengurus RW — tentukan RT tujuan warga datang.</div>
+        </div>
+        <% } else { %>
+        <div class="mb-2"><label class="form-label small">RT Tujuan</label><div><span class="badge text-bg-primary"><%= rtKode || ('RT #' + rtScope) %></span></div></div>
+        <% } %>
+      </div>
+      <div class="card-footer bg-white d-grid"><button class="btn btn-success">Datangkan Warga Baru</button></div>
+    </form></div>
+  </div>
+</div>
+
+<!-- Riwayat mutasi -->
+<h6 class="fw-bold mb-2"><i class="bi bi-clock-history me-1"></i>Riwayat Mutasi (Pindah / Meninggal)</h6>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Blok</th><% if (tampilRt) { %><th>RT</th><% } %><th>No. KK</th><th>Kepala Keluarga</th><th>Status</th><th>Tgl Keluar</th><th>Anggota</th><th>Catatan</th><th class="text-end no-print">Aksi</th></tr>
+      </thead>
+      <tbody>
+        <% if (!riwayat.length) { %><tr><td colspan="<%= kolomRiwayat %>" class="text-center text-muted py-4">Belum ada riwayat mutasi.</td></tr><% } %>
+        <% riwayat.forEach(k => { %>
+          <tr>
+            <td class="fw-semibold"><%= k.blok %></td>
+            <% if (tampilRt) { %><td><span class="badge text-bg-info badge-status"><%= k.rt_kode || '-' %></span></td><% } %>
+            <td class="small"><%= k.nomor_kk %></td>
+            <td><%= k.nama_kapala || '-' %></td>
+            <td><span class="badge text-bg-<%= k.status_keluarga === 'Meninggal' ? 'danger' : 'warning' %> badge-status"><%= k.status_keluarga %></span></td>
+            <td class="small"><%= k.tanggal_keluar ? H.fmtDate(k.tanggal_keluar) : '-' %></td>
+            <td class="text-center"><%= k.jumlah %></td>
+            <td class="small text-muted"><%= k.catatan || '-' %></td>
+            <td class="text-end no-print text-nowrap">
+              <a href="/warga/detail/<%= k.id %>" class="btn btn-sm btn-outline-info" title="Profil KK"><i class="bi bi-folder2-open"></i></a>
+              <form method="post" action="/mutasi/aktifkan" class="d-inline">
+                <input type="hidden" name="kk_id" value="<%= k.id %>">
+                <button type="submit" class="btn btn-sm btn-outline-success" data-confirm="Aktifkan kembali KK <%= k.nomor_kk %> (<%= k.blok %>)?"><i class="bi bi-arrow-counterclockwise"></i> Aktifkan</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/footer') %>

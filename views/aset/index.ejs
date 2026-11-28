@@ -1,0 +1,264 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-archive me-1"></i>Inventaris Aset
+    <% if (gabungan) { %><span class="badge text-bg-secondary align-middle ms-1" style="font-size:.7rem">Gabungan Semua RT</span><% } else if (rtKode) { %><span class="badge text-bg-light border align-middle ms-1" style="font-size:.7rem"><%= rtKode %></span><% } %>
+  </h5>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalPinjam">
+      <i class="bi bi-box-arrow-down"></i> Pinjam Aset
+    </button>
+    <% if (isPengurus) { %>
+      <a class="btn btn-sm btn-outline-secondary" href="/aset/export.csv">
+        <i class="bi bi-filetype-csv"></i> Export CSV
+      </a>
+    <% } %>
+    <% if (isSekret) { %>
+      <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambah">
+        <i class="bi bi-plus-lg"></i> Tambah Aset
+      </button>
+    <% } %>
+  </div>
+</div>
+
+<!-- Statistik ringkas -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value"><%= stats.unit %></div><div class="stat-label">Total Unit</div>
+  </div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value text-success"><%= stats.baik %></div><div class="stat-label">Baik</div>
+  </div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value text-warning"><%= stats.ringan %></div><div class="stat-label">Rusak Ringan</div>
+  </div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value text-danger"><%= stats.berat %></div><div class="stat-label">Rusak Berat</div>
+  </div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value text-info"><%= stats.dipinjam %></div><div class="stat-label">Sedang Dipinjam</div>
+  </div></div></div>
+</div>
+
+<!-- Daftar aset -->
+<div class="card mb-3">
+  <div class="card-body py-2 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="bi bi-box-seam me-1"></i>Daftar Aset</h6>
+    <span class="badge text-bg-light border"><%= asetList.length %> jenis</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Nama Aset</th><th>Kategori</th><th class="text-center">Jumlah</th>
+          <th>Kondisi</th>
+          <% if (gabungan) { %><th class="d-none d-md-table-cell">RT</th><% } %>
+          <th class="d-none d-md-table-cell">Keterangan</th><th class="text-end">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% const kolomTotal = gabungan ? 7 : 6; %>
+        <% if (!asetList.length) { %>
+          <tr><td colspan="<%= kolomTotal %>" class="text-center text-muted py-4">Belum ada aset terdaftar<%= gabungan ? '' : ' untuk RT ini' %>.</td></tr>
+        <% } %>
+        <% asetList.forEach(a => { %>
+          <tr>
+            <td class="fw-semibold"><%= a.nama %><% if (a.tahun_perolehan) { %><div class="text-muted" style="font-size:.72rem"><%= a.tahun_perolehan %></div><% } %></td>
+            <td><span class="badge text-bg-light border"><%= a.kategori || '-' %></span></td>
+            <td class="text-center"><%= a.jumlah %></td>
+            <td>
+              <% const kW = { 'Baik': 'success', 'Rusak Ringan': 'warning', 'Rusak Berat': 'danger' }; %>
+              <span class="badge text-bg-<%= kW[a.kondisi] || 'secondary' %> badge-status"><%= a.kondisi %></span>
+            </td>
+            <% if (gabungan) { %><td class="d-none d-md-table-cell"><span class="badge text-bg-primary badge-status"><%= a.rt_kode || '-' %></span></td><% } %>
+            <td class="d-none d-md-table-cell small text-muted"><%= a.keterangan || '-' %></td>
+            <td class="text-end text-nowrap">
+              <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalPinjam"
+                      onclick="pilihAsetPinjam('<%= a.id %>')"><i class="bi bi-box-arrow-down"></i> Pinjam</button>
+              <% if (isSekret) { %>
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editAset-<%= a.id %>"><i class="bi bi-pencil"></i></button>
+                <form method="post" action="/aset/hapus/<%= a.id %>" class="d-inline" onsubmit="return confirm('Hapus aset &quot;<%= a.nama %>&quot; beserta riwayat peminjamannya?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Riwayat peminjaman -->
+<div class="card">
+  <div class="card-body py-2">
+    <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-1"></i>Riwayat Peminjaman</h6>
+    <div class="text-muted" style="font-size:.75rem"><%= isPengurus ? 'Seluruh peminjaman aset ' + (gabungan ? 'semua RT' : (rtKode || 'RT')) : 'Peminjaman aset keluarga Anda' %></div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Aset</th>
+          <% if (gabungan) { %><th class="d-none d-md-table-cell">RT</th><% } %>
+          <th>Peminjam</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th>
+          <% if (isPengurus) { %><th class="text-end">Aksi</th><% } %>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!pinjams.length) { %>
+          <tr><td colspan="<%= (isPengurus ? 6 : 5) + (gabungan ? 1 : 0) %>" class="text-center text-muted py-4">Belum ada riwayat peminjaman.</td></tr>
+        <% } %>
+        <% pinjams.forEach(p => { %>
+          <tr>
+            <td class="fw-semibold"><%= p.aset_nama || '(aset dihapus)' %></td>
+            <% if (gabungan) { %><td class="d-none d-md-table-cell"><span class="badge text-bg-primary badge-status"><%= p.rt_kode || '-' %></span></td><% } %>
+            <td><%= p.peminjam %><% if (p.catatan) { %><div class="text-muted" style="font-size:.72rem"><%= p.catatan %></div><% } %></td>
+            <td class="small"><%= H.fmtDate(p.tanggal_pinjam) %></td>
+            <td class="small"><%= p.tanggal_kembali ? H.fmtDate(p.tanggal_kembali) : '-' %></td>
+            <td>
+              <span class="badge text-bg-<%= p.status === 'Dipinjam' ? 'warning' : 'success' %> badge-status"><%= p.status %></span>
+            </td>
+            <% if (isPengurus) { %>
+              <td class="text-end">
+                <% if (p.status === 'Dipinjam') { %>
+                  <form method="post" action="/aset/kembali/<%= p.id %>" class="d-inline" onsubmit="return confirm('Catat aset ini telah dikembalikan?')">
+                    <button class="btn btn-sm btn-success"><i class="bi bi-arrow-return-left"></i> Kembalikan</button>
+                  </form>
+                <% } else { %><span class="text-muted small">Selesai</span><% } %>
+              </td>
+            <% } %>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============ MODAL: TAMBAH ASET ============ -->
+<% if (isSekret) { %>
+<div class="modal fade" id="modalTambah" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/aset/tambah">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-plus-lg me-1"></i>Tambah Aset</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <% if (gabungan) { %>
+        <div class="mb-2"><label class="form-label small fw-semibold">RT Pemilik Aset</label>
+          <select name="rt_id" class="form-select form-select-lg" required>
+            <option value="">-- Pilih RT --</option>
+            <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+          </select>
+          <div class="form-text">Wajib dipilih: aset menjadi milik satu RT.</div></div>
+      <% } else { %>
+        <div class="alert alert-light border py-2 small mb-2">
+          <i class="bi bi-geo-alt me-1"></i> Aset dicatat untuk <strong><%= rtKode || 'RT Anda' %></strong>.
+        </div>
+      <% } %>
+      <div class="mb-2"><label class="form-label small fw-semibold">Nama Aset</label>
+        <input type="text" name="nama" class="form-control" required maxlength="100" placeholder="mis. Tenda Lipat 3x3"></div>
+      <div class="row g-2">
+        <div class="col-7"><label class="form-label small fw-semibold">Kategori</label>
+          <select name="kategori" class="form-select">
+            <% KATEGORI_ASET.forEach(k => { %><option value="<%= k %>"><%= k %></option><% }); %>
+          </select></div>
+        <div class="col-5"><label class="form-label small fw-semibold">Jumlah</label>
+          <input type="number" name="jumlah" class="form-control" min="1" value="1" required></div>
+        <div class="col-7"><label class="form-label small fw-semibold">Kondisi</label>
+          <select name="kondisi" class="form-select">
+            <% KONDISI.forEach(k => { %><option value="<%= k %>"><%= k %></option><% }); %>
+          </select></div>
+        <div class="col-5"><label class="form-label small fw-semibold">Tahun Perolehan</label>
+          <input type="text" name="tahun_perolehan" class="form-control" maxlength="4" placeholder="mis. 2024"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Keterangan</label>
+          <textarea name="keterangan" class="form-control" rows="2"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary px-4">Simpan</button>
+    </div>
+  </form></div>
+</div>
+
+<!-- ============ MODAL: EDIT ASET (per baris) ============ -->
+<% asetList.forEach(a => { %>
+<div class="modal fade" id="editAset-<%= a.id %>" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/aset/edit/<%= a.id %>">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-pencil me-1"></i>Edit Aset</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <% if (gabungan) { %>
+        <div class="alert alert-light border py-2 small mb-2">
+          <i class="bi bi-geo-alt me-1"></i> Milik <strong><%= a.rt_kode || 'belum ada RT' %></strong> — pindah kepemilikan antar RT belum tersedia.
+        </div>
+      <% } %>
+      <div class="mb-2"><label class="form-label small fw-semibold">Nama Aset</label>
+        <input type="text" name="nama" class="form-control" value="<%= a.nama %>" required maxlength="100"></div>
+      <div class="row g-2">
+        <div class="col-7"><label class="form-label small fw-semibold">Kategori</label>
+          <select name="kategori" class="form-select">
+            <% KATEGORI_ASET.forEach(k => { %><option value="<%= k %>" <%= a.kategori === k ? 'selected' : '' %>><%= k %></option><% }); %>
+          </select></div>
+        <div class="col-5"><label class="form-label small fw-semibold">Jumlah</label>
+          <input type="number" name="jumlah" class="form-control" min="1" value="<%= a.jumlah %>" required></div>
+        <div class="col-7"><label class="form-label small fw-semibold">Kondisi</label>
+          <select name="kondisi" class="form-select">
+            <% KONDISI.forEach(k => { %><option value="<%= k %>" <%= a.kondisi === k ? 'selected' : '' %>><%= k %></option><% }); %>
+          </select></div>
+        <div class="col-5"><label class="form-label small fw-semibold">Tahun Perolehan</label>
+          <input type="text" name="tahun_perolehan" class="form-control" maxlength="4" value="<%= a.tahun_perolehan || '' %>"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Keterangan</label>
+          <textarea name="keterangan" class="form-control" rows="2"><%= a.keterangan || '' %></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary px-4">Simpan Perubahan</button>
+    </div>
+  </form></div>
+</div>
+<% }); %>
+<% } %>
+
+<!-- ============ MODAL: PINJAM ASET (semua role) ============ -->
+<div class="modal fade" id="modalPinjam" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/aset/pinjam">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-box-arrow-down me-1"></i>Pinjam Aset</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small fw-semibold">Aset</label>
+        <select name="aset_id" id="pinjamAset" class="form-select form-select-lg" required>
+          <option value="">-- Pilih aset --</option>
+          <% asetList.forEach(a => { %>
+            <option value="<%= a.id %>"><%= a.nama %><%= gabungan ? ' — ' + (a.rt_kode || 'RW') : '' %> (<%= a.kondisi %>)</option>
+          <% }); %>
+        </select></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Tanggal Pinjam</label>
+        <input type="date" name="tanggal_pinjam" class="form-control" value="<%= today %>" required></div>
+      <div class="mb-1"><label class="form-label small fw-semibold">Catatan <span class="text-muted fw-normal">(opsional)</span></label>
+        <textarea name="catatan" class="form-control" rows="2" placeholder="Keperluan peminjaman..."></textarea></div>
+      <div class="alert alert-info py-2 small mb-0">
+        <i class="bi bi-info-circle me-1"></i>Dicatat atas nama <strong><%= user.nama %></strong>.
+        Konfirmasi peminjaman kepada pengurus RT.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-success px-4">Ajukan Peminjaman</button>
+    </div>
+  </form></div>
+</div>
+
+<script>
+// Tombol "Pinjam" pada baris tabel memilih aset di modal
+function pilihAsetPinjam(id) {
+  const sel = document.getElementById('pinjamAset');
+  if (sel) sel.value = id;
+}
+</script>
+<%- include('../partials/footer') %>

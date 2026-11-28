@@ -1,0 +1,105 @@
+<%- include('../partials/header') %>
+<%
+  // ===== Kop surat PER RT: identitas RT milik KK pemohon (tabel rt), fallback ke settings =====
+  const kodeRt = (rt && rt.kode) ? rt.kode : (settings.nama_rt || 'RT 05 / RW 03');
+  const kopJudul = (rt && rt.kode)
+    ? (rt.kode + ' / ' + (settings.nama_rw || 'RW'))
+    : (settings.nama_rt || 'RT 05 / RW 03');
+  const telpKop = (rt && rt.telp) || settings.telp;
+  const emailKop = (rt && rt.email) || settings.email;
+  const ketuaPenandatangan = (rt && rt.ketua) || settings.ketua_nama;
+
+  // Isi surat otomatis per jenis surat
+  let isiKhusus = 'yang bersangkutan adalah benar warga/penduduk di lingkungan kami.';
+  if (s.jenis_surat === 'Surat Keterangan Domisili') {
+    isiKhusus = 'yang bersangkutan benar-benar berdomisili / bertempat tinggal di alamat tersebut di atas hingga surat ini diterbitkan.';
+  } else if (s.jenis_surat === 'Pengantar KTP') {
+    isiKhusus = 'yang bersangkutan memerlukan pengantar untuk keperluan pengurusan/rekaman Kartu Tanda Penduduk (KTP) Elektronik di instansi terkait, dan benar tercatat sebagai penduduk di lingkungan kami.';
+  } else if (s.jenis_surat === 'Pengantar KK') {
+    isiKhusus = 'yang bersangkutan memerlukan pengantar untuk pengurusan Kartu Keluarga (KK) di instansi terkait, dan benar tercatat sebagai penduduk di lingkungan kami.';
+  } else if (s.jenis_surat === 'SKTM') {
+    isiKhusus = 'menurut pengetahuan kami, yang bersangkutan benar tinggal di alamat tersebut di atas dan surat ini digunakan sebagai keterangan tidak mampu sesuai keadaan yang sebenarnya.';
+  } else if (s.jenis_surat === 'Izin Keramaian') {
+    isiKhusus = 'yang bersangkutan bermaksud menyelenggarakan kegiatan/keramaian di lingkungan RT kami. Pengurus mendukung kegiatan tersebut dan memohon izin sesuai ketentuan yang berlaku.';
+  } else if (s.jenis_surat === 'Keterangan Usaha') {
+    isiKhusus = 'yang bersangkutan benar menjalankan usaha di lingkungan kami sebagaimana keterangan tambahan berikut, untuk keperluan pengurusan izin//legalitas usaha.';
+  }
+  const tanggalSurat = s.processed_at ? s.processed_at : s.created_at;
+  const inisialRt = String(kodeRt).replace(/[^0-9]/g, '').slice(0, 2) || 'RT';
+%>
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <a href="/surat/detail/<%= s.id %>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
+  <button class="btn btn-sm btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Cetak</button>
+</div>
+
+<div class="print-surat shadow-sm">
+  <!-- Kop surat (identitas RT pemohon) -->
+  <div class="kop-surat">
+    <h4>PENGURUS <%= kopJudul.toUpperCase() %></h4>
+    <h5 class="mb-1"><%= (settings.nama_perumahan || '').toUpperCase() %></h5>
+    <p>Alamat: <% if (rt && rt.alamat) { %><%= rt.alamat %> — <% } %><%= settings.kelurahan %>, <%= settings.kecamatan %>, <%= settings.kota %>, <%= settings.provinsi %> <%= settings.kode_pos %></p>
+    <p>Telp. <%= telpKop %> · Email: <%= emailKop %></p>
+  </div>
+
+  <div class="d-flex justify-content-end mb-3 text-center" style="font-size:.95rem">
+    <div>
+      <span style="border-bottom:1px solid #000">&nbsp;&nbsp;<%= s.nomor_surat %>&nbsp;&nbsp;</span><br>
+      <span style="border-bottom:1px solid #000">&nbsp;&nbsp;<%= H.fmtDate(tanggalSurat) %>&nbsp;&nbsp;</span>
+    </div>
+  </div>
+
+  <p class="mb-1">Yang bertanda tangan di bawah ini Pengurus <strong><%= kodeRt %></strong> <%= settings.nama_perumahan %> menerangkan bahwa:</p>
+
+  <table class="table table-borderless mb-2" style="font-size:.95rem;max-width:560px">
+    <tr><td style="width:35%">Nama</td><td><strong><%= pemohon ? pemohon.nama : '(Kepala Keluarga — lihat data KK)' %></strong></td></tr>
+    <tr><td>NIK</td><td><%= pemohon ? pemohon.nik : '-' %></td></tr>
+    <tr><td>Tempat, Tanggal Lahir</td><td><%= pemohon ? ((pemohon.tempat_lahir || '-') + ', ' + H.fmtDate(pemohon.tanggal_lahir)) : '-' %></td></tr>
+    <tr><td>Jenis Kelamin</td><td><%= pemohon ? (pemohon.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan') : '-' %></td></tr>
+    <tr><td>Agama</td><td><%= pemohon ? (pemohon.agama || 'Islam') : '-' %></td></tr>
+    <tr><td>Pekerjaan</td><td><%= pemohon ? (pemohon.pekerjaan || '-') : '-' %></td></tr>
+    <tr><td>Alamat</td><td>Blok <%= kk ? kk.blok : '' %> <%= settings.nama_perumahan %>, Kel. <%= settings.kelurahan %>, Kec. <%= settings.kecamatan %>, <%= settings.kota %></td></tr>
+    <tr><td>No. Kartu Keluarga</td><td><%= kk ? kk.nomor_kk : '' %></td></tr>
+  </table>
+
+  <p style="text-indent:1.5rem"><%= isiKhusus %></p>
+
+  <% if (s.data_tambahan) { %>
+    <p class="mb-1">Data tambahan:</p>
+    <p style="white-space:pre-line;border-left:3px solid #000;padding-left:.75rem;font-size:.92rem"><%= s.data_tambahan %></p>
+  <% } %>
+
+  <p style="text-indent:1.5rem">Surat keterangan/pengantar ini dibuat untuk keperluan: <strong><%= s.keperluan %></strong>, dan agar dipergunakan sebagaimana mestinya. Demikian surat ini kami buat dengan sebenarnya untuk dapat digunakan sebagaimana mestinya.</p>
+
+  <div class="d-flex justify-content-end mt-4">
+    <div style="min-width:260px;font-size:.95rem">
+      <div><%= settings.kota %>, <%= H.fmtDate(tanggalSurat) %></div>
+      <div>Ketua <%= kodeRt %></div>
+      <div class="ruang-ttd">
+        <% if (rt && rt.stempel_url) { %><img src="<%= rt.stempel_url %>" alt="stempel" class="img-stempel"><% } %>
+        <% if (rt && rt.ttd_url) { %>
+          <img src="<%= rt.ttd_url %>" alt="tanda tangan" class="img-ttd">
+        <% } else { %>
+          <span class="placeholder-ttd">ruang tanda tangan &amp; stempel</span>
+        <% } %>
+      </div>
+      <div style="border-top:1px solid #000;padding-top:4px"><strong><%= ketuaPenandatangan %></strong></div>
+      <% if (rt && (rt.ttd_url || rt.stempel_url)) { %>
+        <div class="text-muted" style="font-size:.62rem;margin-top:2px">Ditandatangani &amp; distempel secara digital melalui Sistem RT Digital.</div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Placeholder QR verifikasi (tanpa dependency) -->
+  <div class="d-flex align-items-center gap-3 mt-4">
+    <div style="width:96px;height:96px;border:2px solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:
+      repeating-linear-gradient(0deg,#000 0 2px,#fff 2px 6px),repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 6px)">
+      <span style="background:#fff;border:2px solid #000;font-weight:800;padding:2px 6px;font-size:.85rem"><%= inisialRt %></span>
+    </div>
+    <div style="font-size:.72rem;color:#444">
+      QR Verifikasi: /surat/valid/<%= s.nomor_surat %><br>
+      <em>(Pindai / cocokkan nomor surat untuk verifikasi keaslian di sistem RT Digital.)</em>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

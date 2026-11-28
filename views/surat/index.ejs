@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+<% const badge = { 'Diajukan': 'warning', 'Diproses': 'info', 'Disetujui': 'success', 'Ditolak': 'danger' }; %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-envelope-paper me-1"></i>Surat Pengantar</h5>
+  <a href="/surat/ajukan" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Ajukan Surat</a>
+</div>
+
+<% if (isPengurus) { %>
+  <!-- Filter status (pengurus) -->
+  <div class="d-flex flex-wrap gap-1 mb-3">
+    <a href="/surat" class="btn btn-sm <%= !statusQ ? 'btn-dark' : 'btn-outline-secondary' %> badge-status">Semua</a>
+    <% counts.forEach(x => { %>
+      <a href="/surat?status=<%= x.status %>" class="btn btn-sm <%= statusQ === x.status ? 'btn-' + badge[x.status] : 'btn-outline-' + badge[x.status] %> badge-status">
+        <%= x.status %> (<%= x.c %>)
+      </a>
+    <% }); %>
+  </div>
+
+  <div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead><tr>
+        <th>Tanggal</th><th>Jenis Surat</th><th>KK / Pemohon</th><th>Keperluan</th><th>Status</th><th class="text-end">Aksi</th>
+      </tr></thead>
+      <tbody>
+        <% if (!rows.length) { %><tr><td colspan="6" class="text-muted text-center py-4">Belum ada pengajuan surat.</td></tr><% } %>
+        <% rows.forEach(s => { %>
+          <tr>
+            <td class="text-nowrap small"><%= H.fmtDateTime(s.created_at) %></td>
+            <td class="fw-semibold small"><%= s.jenis_surat %></td>
+            <td class="small">
+              <% if (!rtScope && s.rt_kode) { %><span class="badge text-bg-secondary badge-status me-1"><%= s.rt_kode %></span><% } %>
+              <%= s.blok || '-' %> · <%= s.nomor_kk %><br><span class="text-muted"><%= s.nama_pemohon || '-' %></span>
+            </td>
+            <td class="small text-muted" style="max-width:220px"><%= s.keperluan.length > 60 ? s.keperluan.slice(0, 60) + '…' : s.keperluan %></td>
+            <td><span class="badge text-bg-<%= badge[s.status] %> badge-status"><%= s.status %></span>
+              <% if (s.nomor_surat) { %><div class="text-muted" style="font-size:.72rem"><%= s.nomor_surat %></div><% } %></td>
+            <td class="text-end text-nowrap">
+              <a href="/surat/detail/<%= s.id %>" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Review</a>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div></div>
+<% } else { %>
+  <!-- Warga: daftar pengajuan KK sendiri -->
+  <div class="d-flex flex-wrap gap-1 mb-3">
+    <a href="/surat" class="btn btn-sm <%= !statusQ ? 'btn-dark' : 'btn-outline-secondary' %> badge-status">Semua</a>
+    <% Object.keys(badge).forEach(st => { %>
+      <a href="/surat?status=<%= st %>" class="btn btn-sm <%= statusQ === st ? 'btn-' + badge[st] : 'btn-outline-' + badge[st] %> badge-status"><%= st %></a>
+    <% }); %>
+  </div>
+
+  <% if (!rows.length) { %>
+    <div class="card"><div class="card-body text-center py-5">
+      <i class="bi bi-envelope-paper fs-1 text-muted"></i>
+      <p class="text-muted mt-2 mb-3">Belum ada pengajuan surat untuk KK Anda.</p>
+      <a href="/surat/ajukan" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Ajukan Surat</a>
+    </div></div>
+  <% } %>
+  <div class="row g-2">
+    <% rows.forEach(s => { %>
+      <div class="col-md-6">
+        <div class="card h-100"><div class="card-body py-3">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="fw-bold small"><%= s.jenis_surat %></div>
+              <div class="text-muted" style="font-size:.78rem"><i class="bi bi-clock"></i> <%= H.fmtDateTime(s.created_at) %> · Pemohon: <%= s.nama_pemohon || '-' %></div>
+            </div>
+            <span class="badge text-bg-<%= badge[s.status] %> badge-status"><%= s.status %></span>
+          </div>
+          <p class="small mt-2 mb-2"><%= s.keperluan %></p>
+          <% if (s.nomor_surat) { %><div class="small text-success"><i class="bi bi-hash"></i> Nomor: <strong><%= s.nomor_surat %></strong></div><% } %>
+          <% if (s.catatan_pengurus) { %><div class="small text-muted mt-1"><i class="bi bi-chat-left-text"></i> <%= s.catatan_pengurus %></div><% } %>
+          <div class="mt-2">
+            <a href="/surat/detail/<%= s.id %>" class="btn btn-sm btn-outline-primary">Detail</a>
+            <% if (s.status === 'Disetujui') { %><a href="/surat/cetak/<%= s.id %>" class="btn btn-sm btn-outline-success"><i class="bi bi-printer"></i> Cetak</a><% } %>
+          </div>
+        </div></div>
+      </div>
+    <% }); %>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>

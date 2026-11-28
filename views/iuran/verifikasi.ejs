@@ -1,0 +1,65 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-hourglass_split me-1"></i>Verifikasi Setoran Iuran
+  <span class="badge text-bg-light align-middle"><%= rtKode || 'Gabungan Semua RT' %></span></h5>
+  <a href="/iuran" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Matriks</a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <h6 class="fw-bold mb-2"><span class="badge text-bg-warning badge-status"><%= rows.length %></span> Menunggu Verifikasi</h6>
+  <% if (!rows.length) { %>
+    <p class="text-muted small mb-0"><i class="bi bi-check-circle text-success"></i> Tidak ada setoran pending. Semua sudah diproses.</p>
+  <% } %>
+  <% rows.forEach(s => { %>
+    <div class="border rounded p-2 mb-2">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <div class="small fw-bold">KK <%= s.blok %> <span class="text-muted fw-normal">(<%= s.nomor_kk %>)</span> — <%= s.jenis %>
+            <% if (!rtScope) { %><span class="badge text-bg-info badge-status ms-1"><%= s.rt_kode || '-' %></span><% } %></div>
+          <div class="text-muted" style="font-size:.78rem">
+            Bulan: <strong><%= BULAN_ID[s.bulan - 1] %> <%= s.tahun %></strong> ·
+            Jumlah: <strong><%= H.formatRp(s.jumlah) %></strong> · Metode: <%= s.metode %> ·
+            Oleh: <%= s.pengaju || 'warga' %> · Diajukan: <%= H.fmtDateTime(s.created_at) %>
+          </div>
+          <% if (s.catatan) { %><div class="small mt-1"><i class="bi bi-chat-left-text"></i> <%= s.catatan %></div><% } %>
+        </div>
+        <div class="text-center">
+          <% if (s.bukti_url) { %>
+            <a href="<%= s.bukti_url %>" target="_blank" title="Klik untuk lihat penuh">
+              <img src="<%= s.bukti_url %>" alt="bukti" style="height:64px;border-radius:.4rem;object-fit:cover;border:1px solid #dee2e6">
+            </a>
+            <div class="text-muted" style="font-size:.7rem">lihat penuh &rarr;</div>
+          <% } else { %>
+            <span class="text-muted small"><i class="bi bi-image"></i> tanpa bukti foto</span>
+          <% } %>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <form method="post" action="/iuran/verifikasi/<%= s.id %>/terima">
+          <button class="btn btn-sm btn-success py-0" data-confirm="Terima setoran <%= s.jenis %> <%= s.bulan %>/<%= s.tahun %> KK <%= s.blok %> (<%= H.formatRp(s.jumlah) %>)? Tagihan jadi LUNAS dan kas <%= rtKode || s.rt_kode || 'RT' %> bertambah."><i class="bi bi-check-lg"></i> Terima</button>
+        </form>
+        <form method="post" action="/iuran/verifikasi/<%= s.id %>/tolak" class="d-flex gap-1 align-items-center">
+          <input type="text" name="alasan" class="form-control form-control-sm" placeholder="Alasan tolak..." style="max-width:220px" required>
+          <button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-x-lg"></i> Tolak</button>
+        </form>
+      </div>
+    </div>
+  <% }); %>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h6 class="fw-bold mb-2"><i class="bi bi-archive me-1"></i>Baru Diproses</h6>
+  <% if (!recent.length) { %><p class="text-muted small mb-0">Belum ada riwayat.</p><% } %>
+  <% recent.forEach(s => { %>
+    <div class="d-flex flex-wrap justify-content-between border-bottom py-2 small">
+      <span>
+        <span class="badge text-bg-<%= s.status === 'Diterima' ? 'success' : 'danger' %> badge-status me-1"><%= s.status %></span>
+        KK <%= s.blok %> · <%= s.jenis %> <%= s.bulan %>/<%= s.tahun %> · <%= H.formatRp(s.jumlah) %>
+        <% if (!rtScope) { %><span class="badge text-bg-info badge-status ms-1"><%= s.rt_kode || '-' %></span><% } %>
+        <% if (s.catatan) { %><div class="text-muted" style="font-size:.72rem"><%= s.catatan %></div><% } %>
+      </span>
+      <span class="text-muted"><%= s.verified_at ? H.fmtDateTime(s.verified_at) : '' %></span>
+    </div>
+  <% }); %>
+</div></div>
+<%- include('../partials/footer') %>

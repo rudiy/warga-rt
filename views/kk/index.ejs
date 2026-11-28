@@ -1,0 +1,81 @@
+<%- include('../partials/header') %>
+<% const tampilRt = !rtScope; const kolom = tampilRt ? 8 : 7; %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h5 class="mb-0 fw-bold"><i class="bi bi-card-text me-1"></i>Data Kartu Keluarga</h5>
+    <small class="text-muted"><%= totalKK %> KK ditampilkan<%= tampilRt ? ' (semua RT — gabungan RW)' : (rtKode ? ' — ' + rtKode : '') %></small>
+  </div>
+  <a href="/kk/tambah" class="btn btn-primary"><i class="bi bi-plus-lg"></i><span class="d-none d-md-inline ms-1">Tambah KK</span></a>
+</div>
+
+<!-- Pencarian & filter -->
+<form method="get" action="/kk" class="card mb-3">
+  <div class="card-body py-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-6">
+        <label class="form-label small mb-1">Cari</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" class="form-control" placeholder="Nomor KK / Blok / Nama Kepala Keluarga" value="<%= q %>">
+        </div>
+      </div>
+      <div class="col-8 col-md-4">
+        <label class="form-label small mb-1">Status Hunian</label>
+        <select name="hunian" class="form-select">
+          <option value="">Semua</option>
+          <% HUNIAN.forEach(h => { %><option value="<%= h %>" <%= hunian === h ? 'selected' : '' %>><%= h %></option><% }); %>
+        </select>
+      </div>
+      <div class="col-4 col-md-2 d-grid">
+        <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i><span class="d-none d-md-inline ms-1">Filter</span></button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>No. KK</th>
+          <% if (tampilRt) { %><th>RT</th><% } %>
+          <th>Blok</th>
+          <th>Kepala Keluarga</th>
+          <th>Hunian</th>
+          <th class="text-center">Anggota</th>
+          <th>Status</th>
+          <th class="text-end no-print">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!daftar.length) { %>
+          <tr><td colspan="<%= kolom %>" class="text-center text-muted py-4">Belum ada data KK.</td></tr>
+        <% } %>
+        <% daftar.forEach(k => { %>
+          <tr>
+            <td class="fw-semibold"><%= k.nomor_kk %></td>
+            <% if (tampilRt) { %><td><span class="badge text-bg-info badge-status"><%= k.rt_kode || '-' %></span></td><% } %>
+            <td><%= k.blok %></td>
+            <td>
+              <%= k.nama_kapala || '-' %>
+              <% if (k.alamat) { %><div class="text-muted small"><%= k.alamat %></div><% } %>
+            </td>
+            <td><span class="badge text-bg-<%= k.status_hunian === 'Tetap' ? 'success' : (k.status_hunian === 'Kontrak' ? 'warning' : 'secondary') %> badge-status"><%= k.status_hunian %></span></td>
+            <td class="text-center"><%= k.jumlah %></td>
+            <td><span class="badge text-bg-<%= k.status_keluarga === 'Aktif' ? 'primary' : 'danger' %> badge-status"><%= k.status_keluarga %></span></td>
+            <td class="text-end no-print text-nowrap">
+              <a href="/warga/detail/<%= k.id %>" class="btn btn-sm btn-outline-info" title="Detail warga"><i class="bi bi-people"></i></a>
+              <a href="/kk/edit/<%= k.id %>" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+              <form method="post" action="/kk/hapus/<%= k.id %>" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus"
+                  data-confirm="Hapus KK <%= k.nomor_kk %> beserta SELURUH anggotanya? Tindakan ini tidak dapat dibatalkan."><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/footer') %>

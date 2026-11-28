@@ -1,0 +1,84 @@
+<%- include('../partials/header') %>
+<% const dapatTulis = user.role === 'admin' || user.role === 'sekretaris'; %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-folder2-open me-1"></i>Profil KK — <%= kk.blok %>
+    <% if (!rtScope && kk.rt_kode) { %><span class="badge text-bg-info badge-status ms-1 align-middle"><%= kk.rt_kode %></span><% } %>
+  </h5>
+  <div class="text-nowrap">
+    <% if (dapatTulis) { %>
+      <a href="/kk/edit/<%= kk.id %>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i><span class="d-none d-md-inline ms-1">Edit KK</span></a>
+      <a href="/warga/tambah?kk_id=<%= kk.id %>" class="btn btn-sm btn-primary"><i class="bi bi-person-plus"></i><span class="d-none d-md-inline ms-1">Tambah Anggota</span></a>
+    <% } %>
+    <a href="/warga" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  </div>
+</div>
+
+<!-- Data KK -->
+<div class="card mb-3"><div class="card-body">
+  <div class="row g-3">
+    <div class="col-6 col-md-3"><div class="text-muted small">Nomor KK</div><div class="fw-semibold"><%= kk.nomor_kk %></div></div>
+    <div class="col-6 col-md-3"><div class="text-muted small">Blok</div><div class="fw-semibold"><%= kk.blok %></div></div>
+    <div class="col-6 col-md-3"><div class="text-muted small">Status Hunian</div><div><span class="badge text-bg-<%= kk.status_hunian === 'Tetap' ? 'success' : 'warning' %> badge-status"><%= kk.status_hunian %></span></div></div>
+    <div class="col-6 col-md-3"><div class="text-muted small">Status Keluarga</div><div><span class="badge text-bg-<%= kk.status_keluarga === 'Aktif' ? 'primary' : 'danger' %> badge-status"><%= kk.status_keluarga %></span></div></div>
+    <div class="col-12 col-md-6"><div class="text-muted small">Alamat</div><div><%= kk.alamat || '-' %></div></div>
+    <div class="col-6 col-md-3"><div class="text-muted small">Tanggal Masuk</div><div><%= H.fmtDate(kk.tanggal_masuk) %></div></div>
+    <div class="col-6 col-md-3"><div class="text-muted small">Tanggal Keluar</div><div><%= kk.tanggal_keluar ? H.fmtDate(kk.tanggal_keluar) : '-' %></div></div>
+    <% if (kk.catatan) { %><div class="col-12"><div class="text-muted small">Catatan</div><div><%= kk.catatan %></div></div><% } %>
+  </div>
+</div></div>
+
+<!-- Statistik demografi -->
+<div class="row g-2 g-md-3 mb-3">
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-3 text-center">
+    <div class="stat-value"><%= stats.jumlah %></div><div class="stat-label">Anggota</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-3 text-center">
+    <div class="stat-value"><%= stats.laki %></div><div class="stat-label">Laki-laki</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-3 text-center">
+    <div class="stat-value"><%= stats.perempuan %></div><div class="stat-label">Perempuan</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-3 text-center">
+    <div class="stat-value"><%= stats.balita %></div><div class="stat-label">Balita &lt;5 th</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><div class="card-body py-3 text-center">
+    <div class="stat-value"><%= stats.lansia %></div><div class="stat-label">Lansia &ge;60 th</div></div></div></div>
+</div>
+
+<!-- Daftar anggota -->
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Nama</th><th>NIK</th><th>L/P</th><th>Umur</th><th>TTL</th>
+          <th>Agama</th><th>Pekerjaan</th><th>Status Keluarga</th><th>WhatsApp</th>
+          <th class="text-end no-print">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!anggota.length) { %>
+          <tr><td colspan="10" class="text-center text-muted py-4">Belum ada anggota keluarga.</td></tr>
+        <% } %>
+        <% anggota.forEach(w => { %>
+          <tr>
+            <td class="fw-semibold"><%= w.nama %></td>
+            <td class="text-muted small"><%= w.nik %></td>
+            <td><%= w.jenis_kelamin %></td>
+            <td><%= w._umur != null ? w._umur + ' th' : '-' %></td>
+            <td class="small"><%= (w.tempat_lahir || '-') + ', ' + H.fmtDate(w.tanggal_lahir) %></td>
+            <td class="small"><%= w.agama || '-' %></td>
+            <td class="small"><%= w.pekerjaan || '-' %></td>
+            <td class="small"><%= w.status_keluarga %></td>
+            <td class="small"><%= w.whatsapp || '-' %></td>
+            <td class="text-end no-print text-nowrap">
+              <% if (dapatTulis) { %>
+                <a href="/warga/edit/<%= w.id %>" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="/warga/hapus/<%= w.id %>" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus" data-confirm="Hapus warga <%= w.nama %>?"><i class="bi bi-trash"></i></button>
+                </form>
+              <% } else { %><span class="text-muted small">-</span><% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/footer') %>

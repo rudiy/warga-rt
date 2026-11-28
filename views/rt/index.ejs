@@ -1,0 +1,232 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-diagram-3 me-1"></i>Daftar RT
+    <span class="badge text-bg-<%= isRw ? 'primary' : 'light' %> <%= isRw ? '' : 'border' %> align-middle ms-1" style="font-size:.7rem">
+      <%= isRw ? 'Tingkat RW' : 'Hanya baca' %>
+    </span>
+  </h5>
+  <% if (isRw) { %>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalRtTambah">
+      <i class="bi bi-plus-lg"></i> Tambah RT
+    </button>
+  <% } %>
+</div>
+
+<% if (!isRw) { %>
+  <div class="alert alert-info py-2 small">
+    <i class="bi bi-info-circle me-1"></i>Anda login sebagai pengurus tingkat RT. Perubahan identitas RT (ketua, sekretaris, bendahara, kontak, alamat)
+    diajukan kepada pengurus tingkat RW melalui menu <strong>Daftar RT</strong>.
+  </div>
+<% } %>
+
+<!-- Ringkasan -->
+<div class="row g-2 mb-3">
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value"><%= totals.rt %></div><div class="stat-label">RT Terdaftar</div>
+  </div></div></div>
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value text-success"><%= totals.kk %></div><div class="stat-label">KK Aktif</div>
+  </div></div></div>
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value text-info"><%= totals.jiwa %></div><div class="stat-label">Total Jiwa</div>
+  </div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-body py-2 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="bi bi-houses me-1"></i>RT di <%= settings.nama_rw || 'RW' %> — <%= settings.nama_perumahan %></h6>
+    <span class="badge text-bg-light border"><%= daftar.length %> RT</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Kode RT</th><th>Ketua</th>
+          <th class="d-none d-md-table-cell">Sekretaris / Bendahara</th>
+          <th class="d-none d-lg-table-cell">Kontak</th>
+          <th class="text-center">KK</th><th class="text-center">Jiwa</th>
+          <th class="text-center">Pengurus</th><th>Status</th>
+          <% if (isRw) { %><th class="text-end">Aksi</th><% } %>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!daftar.length) { %>
+          <tr><td colspan="<%= isRw ? 9 : 8 %>" class="text-center text-muted py-4">Belum ada RT terdaftar.</td></tr>
+        <% } %>
+        <% daftar.forEach(r => { %>
+          <tr>
+            <td class="fw-semibold"><i class="bi bi-geo-alt me-1 text-muted"></i><%= r.kode %>
+              <% if (rtId === r.id) { %><span class="badge text-bg-light border ms-1" style="font-size:.65rem">RT Anda</span><% } %></td>
+            <td><%= r.ketua || '-' %></td>
+            <td class="d-none d-md-table-cell small"><%= r.sekretaris || '-' %><div class="text-muted"><%= r.bendahara || '-' %></div></td>
+            <td class="d-none d-lg-table-cell small">
+              <%= r.telp || '-' %>
+              <% if (r.email) { %><div class="text-muted"><%= r.email %></div><% } %>
+              <% if (r.alamat) { %><div class="text-muted"><%= r.alamat %></div><% } %>
+            </td>
+            <td class="text-center"><%= r.kk_aktif %><% if (r.kk_total !== r.kk_aktif) { %><div class="text-muted" style="font-size:.7rem">dari <%= r.kk_total %></div><% } %></td>
+            <td class="text-center"><%= r.jiwa %></td>
+            <td class="text-center"><%= r.pengurus %></td>
+            <td>
+              <span class="badge text-bg-<%= r.aktif ? 'success' : 'secondary' %> badge-status"><%= r.aktif ? 'Aktif' : 'Nonaktif' %></span>
+            </td>
+            <% if (isRw) { %>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editRt-<%= r.id %>">
+                  <i class="bi bi-pencil"></i> Ubah
+                </button>
+                <form method="post" action="/rt-admin/aktifkan/<%= r.id %>" class="d-inline"
+                      onsubmit="return confirm('<%= r.aktif ? 'Nonaktifkan' : 'Aktifkan kembali' %> <%= r.kode %>?')">
+                  <button class="btn btn-sm btn-outline-<%= r.aktif ? 'warning' : 'success' %>">
+                    <i class="bi bi-<%= r.aktif ? 'pause-circle' : 'play-circle' %>"></i>
+                  </button>
+                </form>
+              </td>
+            <% } %>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white py-2">
+    <div class="text-muted" style="font-size:.75rem">
+      <i class="bi bi-lightbulb me-1"></i>RT nonaktif tidak lagi muncul pada pemilih RT &amp; formulir data, namun catatan lamanya tetap tersimpan.
+      Akun pengguna per RT dikelola di menu <a href="/pengaturan">Pengaturan</a>.
+    </div>
+  </div>
+</div>
+
+<!-- ============ TANDA TANGAN & STEMPEL RT ============ -->
+<div class="card mt-3">
+  <div class="card-body py-2">
+    <h6 class="fw-bold mb-0"><i class="bi bi-pen me-1"></i>Tanda Tangan &amp; Stempel Ketua RT</h6>
+    <div class="text-muted" style="font-size:.78rem">Unggah foto tanda tangan (di atas kertas putih, dipotong rapi) dan gambar stempel.
+      Saat surat dicetak/diunduh, keduanya otomatis menempel di ruang tanda tangan. Jika belum diunggah, surat tetap dicetak dengan ruang kosong untuk ditandatangani di atas kertas.</div>
+  </div>
+  <div class="card-body border-top">
+    <form method="post" action="/rt-admin/ttd" enctype="multipart/form-data">
+      <div class="row g-2 align-items-end">
+        <% if (isRw) { %>
+        <div class="col-12 col-md-3">
+          <label class="form-label small fw-semibold">RT <span class="text-danger">*</span></label>
+          <select name="rt_id" class="form-select form-select-sm" required onchange="pratinjauTtd(this.value)">
+            <option value="">— pilih RT —</option>
+            <% daftar.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+          </select>
+        </div>
+        <% } else { %>
+        <div class="col-12 col-md-3">
+          <label class="form-label small fw-semibold">RT Anda</label>
+          <input class="form-control form-control-sm" value="<%= (daftar.find(r => r.id === rtId) || {}).kode || '-' %>" disabled>
+        </div>
+        <% } %>
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label small fw-semibold">Foto Tanda Tangan (PNG/JPG, maks 2MB)</label>
+          <input type="file" name="ttd" accept="image/*" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label small fw-semibold">Gambar Stempel (PNG transparan lebih baik)</label>
+          <input type="file" name="stempel" accept="image/*" class="form-control form-control-sm">
+        </div>
+        <div class="col-auto">
+          <button class="btn btn-primary btn-sm"><i class="bi bi-upload"></i> Unggah</button>
+        </div>
+      </div>
+    </form>
+    <div id="ttdPratinjau" class="mt-3 d-flex flex-wrap gap-4 align-items-end"></div>
+  </div>
+</div>
+
+<% if (isRw) { %>
+<!-- ============ MODAL: TAMBAH RT ============ -->
+<div class="modal fade" id="modalRtTambah" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/rt-admin/tambah">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-plus-lg me-1"></i>Tambah RT</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small fw-semibold">Kode RT <span class="text-danger">*</span></label>
+        <input type="text" name="kode" class="form-control" required maxlength="20" placeholder="mis. RT 07"></div>
+      <div class="row g-2">
+        <div class="col-md-4"><label class="form-label small fw-semibold">Ketua</label>
+          <input type="text" name="ketua" class="form-control" maxlength="100"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Sekretaris</label>
+          <input type="text" name="sekretaris" class="form-control" maxlength="100"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Bendahara</label>
+          <input type="text" name="bendahara" class="form-control" maxlength="100"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Telepon</label>
+          <input type="text" name="telp" class="form-control" maxlength="30" placeholder="mis. 0812-3456-7890"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Email</label>
+          <input type="email" name="email" class="form-control" maxlength="100"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Alamat / Cakupan</label>
+          <input type="text" name="alamat" class="form-control" maxlength="200" placeholder="mis. Jl. Melati blok C-D"></div>
+      </div>
+      <input type="hidden" name="aktif_set" value="1">
+      <div class="form-check mt-3">
+        <input class="form-check-input" type="checkbox" name="aktif" value="1" id="chkRtAktif" checked>
+        <label class="form-check-label small" for="chkRtAktif">RT aktif (ikut terlihat pada pemilih RT)</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary px-4">Simpan RT</button>
+    </div>
+  </form></div>
+</div>
+
+<!-- ============ MODAL: UBAH RT (per baris) ============ -->
+<% daftar.forEach(r => { %>
+<div class="modal fade" id="editRt-<%= r.id %>" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/rt-admin/edit/<%= r.id %>">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-pencil me-1"></i>Ubah Data <%= r.kode %></h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small fw-semibold">Kode RT <span class="text-danger">*</span></label>
+        <input type="text" name="kode" class="form-control" required maxlength="20" value="<%= r.kode %>"></div>
+      <div class="row g-2">
+        <div class="col-md-4"><label class="form-label small fw-semibold">Ketua</label>
+          <input type="text" name="ketua" class="form-control" maxlength="100" value="<%= r.ketua || '' %>"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Sekretaris</label>
+          <input type="text" name="sekretaris" class="form-control" maxlength="100" value="<%= r.sekretaris || '' %>"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Bendahara</label>
+          <input type="text" name="bendahara" class="form-control" maxlength="100" value="<%= r.bendahara || '' %>"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Telepon</label>
+          <input type="text" name="telp" class="form-control" maxlength="30" value="<%= r.telp || '' %>"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Email</label>
+          <input type="email" name="email" class="form-control" maxlength="100" value="<%= r.email || '' %>"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Alamat / Cakupan</label>
+          <input type="text" name="alamat" class="form-control" maxlength="200" value="<%= r.alamat || '' %>"></div>
+      </div>
+      <input type="hidden" name="aktif_set" value="1">
+      <div class="form-check mt-3">
+        <input class="form-check-input" type="checkbox" name="aktif" value="1" id="chkRtAktif<%= r.id %>" <%= r.aktif ? 'checked' : '' %>>
+        <label class="form-check-label small" for="chkRtAktif<%= r.id %>">RT aktif</label>
+      </div>
+      <div class="form-text">Data KK, iuran, aset, dan pengumuman milik RT ini tetap tersimpan saat RT dinonaktifkan.</div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary px-4">Simpan Perubahan</button>
+    </div>
+  </form></div>
+</div>
+<% }); %>
+<% } %>
+
+<script>
+const RTIMGS = <%- H.scriptJson(daftar.map(r => ({ id: r.id, kode: r.kode, ttd: r.ttd_url || '', stempel: r.stempel_url || '' }))) %>;
+function pratinjauTtd(id) {
+  const box = document.getElementById('ttdPratinjau');
+  const r = RTIMGS.find((x) => x.id === Number(id));
+  if (!r) { box.innerHTML = ''; return; }
+  const img = (url, label) => url
+    ? `<div class="text-center"><div class="border rounded bg-white p-2" style="min-width:120px;min-height:70px;display:flex;align-items:center;justify-content:center"><img src="${url}" alt="${label}" style="max-height:80px;max-width:170px"></div><div class="text-muted" style="font-size:.72rem;margin-top:2px">${label} ${r.kode} ✓</div></div>`
+    : `<div class="text-center"><div class="border border-dashed rounded p-3 text-muted" style="min-width:120px;min-height:70px;display:flex;align-items:center;justify-content:center;font-size:.72rem">belum ada</div><div class="text-muted" style="font-size:.72rem;margin-top:2px">${label}</div></div>`;
+  box.innerHTML = '<div class="small fw-semibold w-100">Pratinjau saat ini:</div>' + img(r.ttd, 'Tanda Tangan') + img(r.stempel, 'Stempel');
+}
+<% if (!isRw && rtId) { %>pratinjauTtd(<%= rtId %>);<% } %>
+</script>
+<%- include('../partials/footer') %>

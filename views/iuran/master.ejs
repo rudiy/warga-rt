@@ -1,0 +1,102 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-list-ul me-1"></i>Master Jenis Iuran</h5>
+  <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambah"><i class="bi bi-plus-lg"></i> Tambah Jenis</button>
+</div>
+
+<p class="text-muted small">Jenis <strong>rutin</strong> otomatis dibuatkan tagihannya per KK per bulan lewat menu Generate. Jenis <strong>insidental</strong> ditagihkan manual/insidentil. Setiap jenis iuran milik satu RT — bendahara hanya melihat RT-nya sendiri.</p>
+
+<div class="card"><div class="card-body p-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Nama Iuran</th><th>Jenis</th><th class="text-end">Jumlah</th><th>Aktif</th><th>Keterangan</th>
+          <% if (!rtScope) { %><th>RT</th><% } %><th class="text-end no-print">Aksi</th></tr>
+      </thead>
+      <tbody>
+        <% if (!types.length) { %><tr><td colspan="<%= rtScope ? 6 : 7 %>" class="text-center text-muted py-4">Belum ada jenis iuran.</td></tr><% } %>
+        <% types.forEach(t => { %>
+          <tr>
+            <td class="fw-semibold small"><%= t.nama %></td>
+            <td><span class="badge text-bg-<%= t.jenis === 'rutin' ? 'primary' : 'secondary' %> badge-status"><%= t.jenis %></span></td>
+            <td class="text-end small"><%= H.formatRp(t.jumlah) %></td>
+            <td><span class="badge text-bg-<%= t.aktif ? 'success' : 'danger' %> badge-status"><%= t.aktif ? 'Ya' : 'Tidak' %></span></td>
+            <td class="small text-muted"><%= t.keterangan || '-' %></td>
+            <% if (!rtScope) { %><td><span class="badge text-bg-info badge-status"><%= t.rt_kode || '-' %></span></td><% } %>
+            <td class="text-end no-print">
+              <button class="btn btn-sm btn-outline-primary py-0" data-bs-toggle="modal" data-bs-target="#modalEdit<%= t.id %>" title="Edit"><i class="bi bi-pencil"></i></button>
+              <form method="post" action="/iuran/master/hapus/<%= t.id %>" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger py-0" data-confirm="Hapus jenis iuran '<%= t.nama %>'? Jenis yang sudah dipakai tagihan tidak bisa dihapus." title="Hapus"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div></div>
+
+<!-- Modal tambah -->
+<div class="modal fade" id="modalTambah" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="/iuran/master/tambah">
+      <div class="modal-header py-2"><h6 class="modal-title">Tambah Jenis Iuran</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <% if (!rtScope) { %>
+        <div class="mb-2"><label class="form-label small">RT Pemilik Iuran <span class="text-danger">*</span></label>
+          <select name="rt_id" class="form-select form-select-sm" required>
+            <option value="">— Pilih RT —</option>
+            <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+          </select>
+          <div class="form-text">Anda melihat gabungan semua RT, jadi RT tujuan harus dipilih.</div></div>
+        <% } else { %>
+        <div class="alert alert-light border py-2 small mb-2"><i class="bi bi-diagram-3 me-1"></i> Jenis iuran ini akan dibuat untuk <strong><%= rtKode %></strong>.</div>
+        <% } %>
+        <div class="mb-2"><label class="form-label small">Nama <span class="text-danger">*</span></label>
+          <input name="nama" class="form-control form-control-sm" required placeholder="Mis. Iuran Kas RT"></div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small">Jenis</label>
+            <select name="jenis" class="form-select form-select-sm"><option value="rutin">Rutin (bulanan)</option><option value="insidental">Insidental</option></select></div>
+          <div class="col-6"><label class="form-label small">Jumlah (Rp)</label>
+            <input type="number" name="jumlah" class="form-control form-control-sm" min="0" step="500" value="25000"></div>
+        </div>
+        <div class="mb-2 mt-2"><label class="form-label small">Keterangan</label>
+          <input name="keterangan" class="form-control form-control-sm"></div>
+        <div class="form-check"><input type="checkbox" name="aktif" class="form-check-input" id="tambahAktif" checked><label class="form-check-label small" for="tambahAktif">Aktif</label></div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal edit per jenis -->
+<% types.forEach(t => { %>
+<div class="modal fade" id="modalEdit<%= t.id %>" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="/iuran/master/edit/<%= t.id %>">
+      <div class="modal-header py-2"><h6 class="modal-title">Edit: <%= t.nama %> <span class="badge text-bg-info badge-status ms-1"><%= t.rt_kode || rtKode || '-' %></span></h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label small">Nama</label>
+          <input name="nama" class="form-control form-control-sm" value="<%= t.nama %>" required></div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small">Jenis</label>
+            <select name="jenis" class="form-select form-select-sm">
+              <option value="rutin" <%= t.jenis === 'rutin' ? 'selected' : '' %>>Rutin (bulanan)</option>
+              <option value="insidental" <%= t.jenis === 'insidental' ? 'selected' : '' %>>Insidental</option>
+            </select></div>
+          <div class="col-6"><label class="form-label small">Jumlah (Rp)</label>
+            <input type="number" name="jumlah" class="form-control form-control-sm" min="0" step="500" value="<%= t.jumlah %>"></div>
+        </div>
+        <div class="mb-2 mt-2"><label class="form-label small">Keterangan</label>
+          <input name="keterangan" class="form-control form-control-sm" value="<%= t.keterangan || '' %>"></div>
+        <div class="form-check"><input type="checkbox" name="aktif" class="form-check-input" id="editAktif<%= t.id %>" <%= t.aktif ? 'checked' : '' %>>
+          <label class="form-check-label small" for="editAktif<%= t.id %>">Aktif</label></div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan Perubahan</button></div>
+    </form>
+  </div>
+</div>
+<% }); %>
+
+<a href="/iuran" class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-arrow-left"></i> Kembali ke Matriks</a>
+<%- include('../partials/footer') %>

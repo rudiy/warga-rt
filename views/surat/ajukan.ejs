@@ -1,0 +1,60 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-1"></i>Ajukan Surat Pengantar</h5>
+  <a href="/surat" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
+</div>
+
+<div class="card" style="max-width:720px"><div class="card-body">
+  <% if (!kk) { %>
+    <div class="alert alert-warning py-2 small">Data KK Anda belum terdaftar di sistem. Hubungi Sekretaris RT untuk menambahkan data KK.</div>
+  <% } %>
+
+  <% if (isPengurus && kkList.length) { %>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold">KK Pemohon</label>
+      <select class="form-select form-select-sm" onchange="location.href='/surat/ajukan?kk_id='+this.value">
+        <% kkList.forEach(x => { %>
+          <option value="<%= x.id %>" <%= kk && kk.id === x.id ? 'selected' : '' %>>Blok <%= x.blok %> — <%= x.nomor_kk %></option>
+        <% }); %>
+      </select>
+    </div>
+  <% } else if (kk) { %>
+    <div class="alert alert-light border py-2 small mb-3">
+      <i class="bi bi-house-door me-1"></i> KK: <strong>Blok <%= kk.blok %></strong> · Nomor KK <%= kk.nomor_kk %>
+    </div>
+  <% } %>
+
+  <form method="post" action="/surat/ajukan">
+    <% if (kk) { %><input type="hidden" name="kk_id" value="<%= kk.id %>"><% } %>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold">Jenis Surat <span class="text-danger">*</span></label>
+      <select name="jenis_surat" class="form-select" required>
+        <option value="" disabled selected>— Pilih jenis surat —</option>
+        <% jenisList.forEach(j => { %><option value="<%= j %>"><%= j %></option><% }); %>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold">Warga Pemohon</label>
+      <select name="warga_id" class="form-select">
+        <% if (!anggota.length) { %><option value="">(belum ada anggota KK terdaftar)</option><% } %>
+        <% anggota.forEach(w => { %>
+          <option value="<%= w.id %>"><%= w.nama %> — <%= w.status_keluarga %> (NIK: <%= w.nik %>)</option>
+        <% }); %>
+      </select>
+      <div class="form-text">Kosongkan untuk menggunakan Kepala Keluarga sebagai pemohon.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold">Keperluan <span class="text-danger">*</span></label>
+      <textarea name="keperluan" class="form-control" rows="3" required placeholder="Contoh: keperluan pembuatan/perekaman KTP di Kelurahan"></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold">Data Tambahan (opsional)</label>
+      <textarea name="data_tambahan" class="form-control" rows="3" placeholder="Contoh: data usaha (nama usaha, alamat, jenis barang/jasa) atau detail acara"></textarea>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary"><i class="bi bi-send"></i> Kirim Pengajuan</button>
+      <a href="/surat" class="btn btn-outline-secondary">Batal</a>
+    </div>
+  </form>
+</div></div>
+<%- include('../partials/footer') %>

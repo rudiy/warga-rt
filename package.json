@@ -1,0 +1,28 @@
+{
+  "name": "sistem-rt-digital",
+  "version": "1.0.0",
+  "description": "Sistem Informasi Manajemen Warga & Kas RT (Sistem RT Digital)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node db/seed.js",
+    "smoke": "node scripts/smoke-test.js",
+    "smoke:rt": "node scripts/smoke-rt.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.3.0",
+    "ejs": "^3.1.10",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "multer": "^1.4.5-lts.1",
+    "playwright-core": "^1.65.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true
+  }
+}

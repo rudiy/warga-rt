@@ -1,0 +1,174 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-1"></i>Matriks Tagihan Iuran Bulanan
+  <span class="badge text-bg-light align-middle"><%= rtKode || 'Gabungan Semua RT' %></span></h5>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <a href="/iuran/master" class="btn btn-sm btn-outline-secondary"><i class="bi bi-list-ul"></i> Master Iuran</a>
+    <a href="/iuran/verifikasi" class="btn btn-sm btn-outline-warning"><i class="bi bi-hourglass_split"></i> Verifikasi</a>
+    <a href="/iuran/export/<%= tahun %>.csv" class="btn btn-sm btn-outline-success"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+  </div>
+</div>
+
+<!-- Filter tahun + generate tagihan -->
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="get" action="/iuran" class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label small mb-1">Tahun</label>
+      <select name="tahun" class="form-select form-select-sm" onchange="this.form.submit()">
+        <% tahunList.forEach(y => { %>
+          <option value="<%= y %>" <%= y === tahun ? 'selected' : '' %>><%= y %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-auto ms-md-3">
+      <button type="button" class="btn btn-sm btn-primary no-print" data-bs-toggle="modal" data-bs-target="#modalGenerate">
+        <i class="bi bi-magic"></i> Generate Tagihan Rutin <%= tahun %>
+      </button>
+    </div>
+  </form>
+</div></div>
+
+<!-- Ringkasan -->
+<div class="row g-2 mb-3">
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem"><%= H.formatRp(matrix.summary.tertagih) %></div>
+    <div class="stat-label">Total Tertagih</div>
+  </div></div></div>
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#065f46"><%= H.formatRp(matrix.summary.terkumpul) %></div>
+    <div class="stat-label">Terkumpul (Lunas)</div>
+  </div></div></div>
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#991b1b"><%= H.formatRp(matrix.summary.belum) %></div>
+    <div class="stat-label">Belum / Tunggakan</div>
+  </div></div></div>
+</div>
+
+<div class="d-flex flex-wrap gap-3 small mb-2">
+  <span><span class="d-inline-block rounded p-1 cell-lunas">&nbsp;&nbsp;</span> Lunas</span>
+  <span><span class="d-inline-block rounded p-1 cell-belum">&nbsp;&nbsp;</span> Belum (bulan berjalan/depan)</span>
+  <span><span class="d-inline-block rounded p-1 cell-tunggak">&nbsp;&nbsp;</span> Tunggak</span>
+  <span class="text-muted">Klik sel untuk bayar / lihat catatan</span>
+</div>
+
+<div class="card"><div class="card-body p-0">
+  <div class="table-responsive">
+    <table class="table table-bordered table-sm mb-0 align-middle" id="tblMatriks">
+      <thead class="table-light">
+        <tr>
+          <th style="min-width:150px;position:sticky;left:0;background:#f8f9fc;z-index:2">KK (Blok · Kepala Keluarga)</th>
+          <% BULAN_SINGKAT.forEach((b, i) => { %><th class="text-center small"><%= b %></th><% }); %>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!matrix.rows.length) { %>
+          <tr><td colspan="13" class="text-center text-muted py-4">Belum ada KK aktif.</td></tr>
+        <% } %>
+        <% matrix.rows.forEach((row, ri) => { %>
+          <tr>
+            <td style="position:sticky;left:0;background:#fff;z-index:1">
+              <span class="badge text-bg-secondary badge-status me-1"><%= row.kk.blok %></span>
+              <% if (!rtScope) { %><span class="badge text-bg-info badge-status me-1"><%= row.kk.rt_kode || '-' %></span><% } %>
+              <span class="small fw-semibold"><%= row.kk.nama %></span>
+            </td>
+            <% row.cells.forEach((cell, ci) => { %>
+              <td class="matriks-cell <%= cell.st === 'Lunas' ? 'cell-lunas' : cell.st === 'Tunggak' ? 'cell-tunggak' : cell.st === 'Belum' ? 'cell-belum' : 'text-muted' %>"
+                  data-kk="<%= ri %>" data-bulan="<%= ci + 1 %>">
+                <%- cell.st ? (cell.st === 'Lunas' ? '<i class="bi bi-check-lg"></i>' : cell.st === 'Tunggak' ? '<i class="bi bi-exclamation-lg"></i>' : '·') : '-' %>
+              </td>
+            <% }); %>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div></div>
+<p class="text-muted small mt-2"><i class="bi bi-info-circle"></i> Sel gabungan = status seluruh jenis iuran KK tsb pada bulan itu. Generate tagihan rutin membuat tagihan untuk semua KK aktif × jenis iuran rutin aktif (yang sudah ada dilewati).<% if (!rtScope) { %> Anda sedang melihat gabungan semua RT — pilih satu RT melalui menu <strong>Semua RT</strong> di kanan atas bila ingin mengerjakan satu RT saja.<% } %></p>
+
+<!-- Modal detail bayar / catatan -->
+<div class="modal fade" id="modalSel" tabindex="-1">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title" id="selTitle">Detail</h6>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="selBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal generate -->
+<div class="modal fade" id="modalGenerate" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="/iuran/generate">
+      <div class="modal-header py-2"><h6 class="modal-title">Generate Tagihan Rutin</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <p class="small text-muted">Membuat tagihan untuk <strong>semua KK aktif × jenis iuran rutin aktif pada RT yang sama</strong> (<%= types.map(t => t.nama).join(', ') || 'belum ada jenis rutin aktif' %>) pada bulan terpilih.</p>
+        <div class="row g-2">
+          <div class="col-7">
+            <label class="form-label small">Bulan</label>
+            <select name="bulan" class="form-select form-select-sm" required>
+              <% BULAN_ID.forEach((b, i) => { %><option value="<%= i + 1 %>" <%= (i + 1) === new Date().getMonth() + 1 ? 'selected' : '' %>><%= b %></option><% }); %>
+            </select>
+          </div>
+          <div class="col-5">
+            <label class="form-label small">Tahun</label>
+            <input type="number" name="tahun" class="form-control form-control-sm" value="<%= tahun %>" min="2000" max="2100" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Generate</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+const MATRIX = <%- H.scriptJson(matrixJson) %>;
+const BULAN = <%- H.scriptJson(BULAN_ID) %>;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const badge = { Lunas: 'success', Belum: 'warning', Ditolak: 'danger', Pending: 'info', Diterima: 'success' };
+
+document.getElementById('tblMatriks').addEventListener('click', (e) => {
+  const td = e.target.closest('td.matriks-cell');
+  if (!td || !td.dataset.kk) return;
+  const row = MATRIX.rows[+td.dataset.kk];
+  const cell = row.cells[+td.dataset.bulan - 1];
+  const bln = BULAN[+td.dataset.bulan - 1];
+  document.getElementById('selTitle').textContent = `KK ${row.kk.blok} · ${row.kk.nama} — ${bln} ${MATRIX.tahun}`;
+  let html = '';
+  if (!cell.tags.length) {
+    html = '<p class="text-muted small mb-2">Belum ada tagihan pada bulan ini. Gunakan <em>Generate Tagihan Rutin</em>.</p>';
+  } else {
+    html += '<h6 class="small fw-bold">Tagihan bulan ini</h6><ul class="list-group list-group-flush mb-2">';
+    cell.tags.forEach((t) => {
+      html += `<li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2">
+        <div><span class="small fw-semibold">${esc(t.jenis)}</span><div class="text-muted" style="font-size:.75rem">${rp(t.jumlah)}</div></div>
+        <div class="text-end">
+          <span class="badge text-bg-${badge[t.status] || 'secondary'} badge-status">${t.status}</span>
+          ${t.status === 'Belum' ? `<form method="post" action="/iuran/bayar-tunai/${t.id}" class="d-inline ms-1">
+            <button class="btn btn-sm btn-outline-success py-0" title="Tandai lunas tunai"><i class="bi bi-cash-coin"></i> Tunai</button></form>` : ''}
+        </div></li>`;
+    });
+    html += '</ul>';
+  }
+  if (cell.set.length) {
+    html += '<h6 class="small fw-bold mt-2">Pengajuan setoran</h6><ul class="list-group list-group-flush">';
+    cell.set.forEach((s) => {
+      html += `<li class="list-group-item px-0 py-2 small">
+        <span class="badge text-bg-${badge[s.status] || 'secondary'} badge-status me-1">${s.status}</span>${esc(s.jenis)} · ${rp(s.jumlah)} · ${esc(s.metode)}
+        ${s.bukti_url ? ` · <a href="${esc(s.bukti_url)}" target="_blank">bukti</a>` : ''}
+        ${s.catatan ? `<div class="text-muted" style="font-size:.75rem"><i class="bi bi-chat-left-text"></i> ${esc(s.catatan)}</div>` : ''}
+      </li>`;
+    });
+    html += '</ul>';
+  }
+  if (cell.set.some((s) => s.status === 'Pending')) {
+    html += '<a href="/iuran/verifikasi" class="btn btn-sm btn-outline-warning mt-2"><i class="bi bi-hourglass_split"></i> Verifikasi setoran</a>';
+  }
+  document.getElementById('selBody').innerHTML = html;
+  new bootstrap.Modal(document.getElementById('modalSel')).show();
+});
+</script>
+<%- include('../partials/footer') %>

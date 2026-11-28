@@ -1,0 +1,369 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-megaphone me-1"></i>Pengumuman &amp; Aduan
+    <% if (gabungan) { %><span class="badge text-bg-secondary align-middle ms-1" style="font-size:.7rem">Gabungan Semua RT</span><% } else if (rtKode) { %><span class="badge text-bg-light border align-middle ms-1" style="font-size:.7rem"><%= rtKode %></span><% } %>
+  </h5>
+  <div class="d-flex gap-2">
+    <% if (isPengurus) { %>
+      <a class="btn btn-outline-secondary" href="/aduan/export.csv<%= (typeof filter === 'string' && filter) ? '?status=' + encodeURIComponent(filter) : '' %>">
+        <i class="bi bi-filetype-csv"></i> Export CSV
+      </a>
+    <% } %>
+    <button class="btn btn-primary btn-lg py-2 px-3" data-bs-toggle="modal" data-bs-target="#modalAduan">
+      <i class="bi bi-plus-lg"></i> Buat Aduan
+    </button>
+  </div>
+</div>
+
+<!-- Tab navigasi -->
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link <%= aktifTab === 'pengumuman' ? 'active' : '' %>" data-bs-toggle="tab" data-bs-target="#tabPengumuman" type="button" role="tab">
+      <i class="bi bi-volume-up me-1"></i> Pengumuman &amp; Agenda
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link <%= aktifTab === 'aduan' ? 'active' : '' %>" data-bs-toggle="tab" data-bs-target="#tabAduan" type="button" role="tab">
+      <i class="bi bi-chat-left-text me-1"></i> Aduan Warga
+      <% if (isPengurus && aduanMenunggu) { %><span class="badge text-bg-warning badge-status ms-1"><%= aduanMenunggu %></span><% } %>
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- ============ TAB 1: PENGUMUMAN & AGENDA ============ -->
+  <div class="tab-pane fade <%= aktifTab === 'pengumuman' ? 'show active' : '' %>" id="tabPengumuman" role="tabpanel">
+    <% if (isPengurus) { %>
+      <div class="d-flex justify-content-end mb-2">
+        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalPengumuman">
+          <i class="bi bi-plus-lg"></i> Tambah Pengumuman/Agenda
+        </button>
+      </div>
+    <% } %>
+
+    <% if (!pengumuman.length) { %>
+      <div class="card"><div class="card-body text-center text-muted py-5">
+        <i class="bi bi-volume-up fs-2 d-block mb-2"></i>Belum ada pengumuman maupun agenda.
+      </div></div>
+    <% } %>
+
+    <% pengumuman.forEach(p => { %>
+      <% const bolehKelola = isRw || (user.rt_id != null && p.rt_id === user.rt_id); %>
+      <div class="card mb-2">
+        <div class="card-body py-3">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="flex-grow-1">
+              <span class="badge text-bg-<%= p.tipe === 'Agenda' ? 'info' : 'secondary' %> badge-status me-1"><%= p.tipe %></span>
+              <% if (gabungan) { %>
+                <span class="badge text-bg-<%= p.rt_id == null ? 'primary' : 'light' %> <%= p.rt_id == null ? '' : 'border' %> badge-status me-1">
+                  <i class="bi bi-<%= p.rt_id == null ? 'diagram-3' : 'geo-alt' %> me-1"></i><%= p.rt_id == null ? 'RW (semua RT)' : p.rt_kode %>
+                </span>
+              <% } %>
+              <span class="fw-bold"><%= p.judul %></span>
+            </div>
+            <div class="text-end">
+              <div class="text-muted" style="font-size:.75rem"><%= H.fmtDateTime(p.created_at) %></div>
+              <% if (bolehKelola) { %>
+                <button class="btn btn-sm btn-outline-primary mt-1" data-bs-toggle="modal" data-bs-target="#editPeng-<%= p.id %>" title="Ubah">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form method="post" action="/aduan/pengumuman/hapus/<%= p.id %>" class="d-inline"
+                      onsubmit="return confirm('Hapus pengumuman ini?')">
+                  <button class="btn btn-sm btn-outline-danger mt-1" title="Hapus"><i class="bi bi-trash"></i></button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+          <p class="mb-1 mt-2" style="white-space:pre-wrap"><%= p.isi %></p>
+          <% if (p.tipe === 'Agenda' || p.tanggal_acara) { %>
+            <div class="small text-primary">
+              <i class="bi bi-calendar-event"></i> <%= H.fmtDate(p.tanggal_acara) %>
+              <% if (p.jam) { %><i class="bi bi-clock ms-2"></i> <%= p.jam %><% } %>
+              <% if (p.lokasi) { %><i class="bi bi-geo-alt ms-2"></i> <%= p.lokasi %><% } %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+
+    <!-- Modal ubah pengumuman (hanya baris dalam scope RT) -->
+    <% pengumuman.forEach(p => { %>
+      <% const bolehKelolaEdit = isRw || (user.rt_id != null && p.rt_id === user.rt_id); %>
+      <% if (bolehKelolaEdit) { %>
+      <div class="modal fade" id="editPeng-<%= p.id %>" tabindex="-1">
+        <div class="modal-dialog"><form class="modal-content" method="post" action="/aduan/pengumuman/edit/<%= p.id %>">
+          <div class="modal-header">
+            <h6 class="modal-title"><i class="bi bi-pencil me-1"></i>Ubah Pengumuman / Agenda</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Wilayah</label>
+              <div><span class="badge text-bg-<%= p.rt_id == null ? 'primary' : 'light' %> <%= p.rt_id == null ? '' : 'border' %>">
+                <%= p.rt_id == null ? 'Seluruh RW (semua RT)' : p.rt_kode %></span></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Tipe</label>
+              <select name="tipe" class="form-select form-select-lg">
+                <% TIPE.forEach(t => { %><option value="<%= t %>" <%= p.tipe === t ? 'selected' : '' %>><%= t === 'Agenda' ? 'Agenda Kegiatan' : t %></option><% }); %>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Judul</label>
+              <input type="text" name="judul" class="form-control" maxlength="150" value="<%= p.judul %>" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Isi</label>
+              <textarea name="isi" class="form-control" rows="4" required><%= p.isi %></textarea>
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Tanggal Acara</label>
+                <input type="date" name="tanggal_acara" class="form-control" value="<%= p.tanggal_acara || '' %>">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Jam</label>
+                <input type="time" name="jam" class="form-control" value="<%= p.jam || '' %>">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Lokasi</label>
+                <input type="text" name="lokasi" class="form-control" maxlength="100" value="<%= p.lokasi || '' %>">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+            <button class="btn btn-primary px-4">Simpan Perubahan</button>
+          </div>
+        </form></div>
+      </div>
+      <% } %>
+    <% }); %>
+  </div>
+
+  <!-- ============ TAB 2: ADUAN WARGA ============ -->
+  <div class="tab-pane fade <%= aktifTab === 'aduan' ? 'show active' : '' %>" id="tabAduan" role="tabpanel">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+      <div class="text-muted small"><%= isPengurus ? 'Semua aduan dari warga': 'Aduan Anda' %></div>
+      <form method="get" action="/aduan" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="tab" value="aduan">
+        <select name="status" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+          <option value="">Semua Status</option>
+          <% STATUS.forEach(s => { %>
+            <option value="<%= s %>" <%= filter === s ? 'selected' : '' %>><%= s %></option>
+          <% }); %>
+        </select>
+      </form>
+    </div>
+
+    <% if (!aduanList.length) { %>
+      <div class="card"><div class="card-body text-center text-muted py-5">
+        <i class="bi bi-inbox fs-2 d-block mb-2"></i>Tidak ada aduan<%= filter ? ' dengan status ' + filter : '' %>.
+      </div></div>
+    <% } %>
+
+    <% const warnaStatus = { Menunggu: 'warning', Dikerjakan: 'info', Selesai: 'success' }; %>
+    <% aduanList.forEach(a => { %>
+      <div class="card mb-2">
+        <div class="card-body py-3">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <span class="badge text-bg-<%= warnaStatus[a.status] %> badge-status me-1"><%= a.status %></span>
+              <span class="badge text-bg-light border me-1"><i class="bi bi-tag"></i> <%= a.kategori || 'Lain' %></span>
+              <% if (gabungan) { %>
+                <span class="badge text-bg-primary badge-status me-1"><i class="bi bi-diagram-3 me-1"></i><%= a.rt_kode || 'RW' %></span>
+              <% } %>
+              <div class="fw-bold mt-1"><%= a.judul %></div>
+              <div class="text-muted" style="font-size:.75rem">
+                <i class="bi bi-person"></i> <%= a.pelapor || 'Warga' %><%= a.blok ? ' · ' + a.blok : '' %>
+                &middot; <%= H.fmtDateTime(a.created_at) %>
+              </div>
+            </div>
+            <% const pemilik = (a.user_id === user.id) || (user.kk_id != null && a.kk_id === user.kk_id); %>
+            <% if (isPengurus || pemilik || user.role === 'admin') { %>
+              <% if (pemilik || user.role === 'admin') { %>
+                <form method="post" action="/aduan/hapus/<%= a.id %>" onsubmit="return confirm('Hapus aduan ini?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              <% } %>
+            <% } %>
+          </div>
+
+          <p class="mt-2 mb-2" style="white-space:pre-wrap"><%= a.isi %></p>
+
+          <% if (a.foto_url) { %>
+            <a href="<%= a.foto_url %>" target="_blank" rel="noopener">
+              <img src="<%= a.foto_url %>" alt="Foto aduan" class="rounded border" style="max-height:120px;max-width:100%;object-fit:cover">
+            </a>
+          <% } %>
+
+          <% if (a.balasan) { %>
+            <div class="alert alert-success py-2 mt-2 mb-0" style="font-size:.85rem">
+              <strong><i class="bi bi-reply-fill me-1"></i>Balasan Pengurus</strong>
+              <div style="white-space:pre-wrap"><%= a.balasan %></div>
+              <div class="text-muted" style="font-size:.72rem"><%= H.fmtDateTime(a.replied_at) %></div>
+            </div>
+          <% } %>
+
+          <% if (isPengurus) { %>
+            <button class="btn btn-outline-primary btn-lg w-100 mt-2 py-2" data-bs-toggle="modal" data-bs-target="#replyModal-<%= a.id %>">
+              <i class="bi bi-reply"></i> Balas / Ubah Status
+            </button>
+            <!-- Modal balas -->
+            <div class="modal fade" id="replyModal-<%= a.id %>" tabindex="-1">
+              <div class="modal-dialog"><form class="modal-content" method="post" action="/aduan/reply/<%= a.id %>">
+                <div class="modal-header">
+                  <h6 class="modal-title">Balas Aduan #<%= a.id %></h6>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold">Status</label>
+                    <select name="status" class="form-select form-select-lg">
+                      <% STATUS.forEach(s => { %>
+                        <option value="<%= s %>" <%= a.status === s ? 'selected' : '' %>><%= s %></option>
+                      <% }); %>
+                    </select>
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold">Isi Balasan</label>
+                    <textarea name="balasan" class="form-control" rows="4" placeholder="Tindak lanjut pengurus terhadap aduan ini..."><%= a.balasan || '' %></textarea>
+                  </div>
+                  <div class="text-muted" style="font-size:.72rem">Aduan: <%= a.judul %> &middot; <%= a.pelapor || 'Warga' %></div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                  <button class="btn btn-primary btn-lg px-4">Simpan Balasan</button>
+                </div>
+              </form></div>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
+<!-- ============ MODAL: TAMBAH PENGUMUMAN (pengurus) ============ -->
+<% if (isPengurus) { %>
+<div class="modal fade" id="modalPengumuman" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/aduan/pengumuman/tambah">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-volume-up me-1"></i>Tambah Pengumuman / Agenda</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Tipe</label>
+        <select name="tipe" class="form-select form-select-lg" id="selTipe">
+          <option value="Pengumuman">Pengumuman</option>
+          <option value="Agenda">Agenda Kegiatan</option>
+        </select>
+      </div>
+      <% if (gabungan) { %>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">RT Tujuan</label>
+        <select name="rt_id" id="selRtPeng" class="form-select form-select-lg">
+          <option value="">-- Pilih RT --</option>
+          <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+        </select>
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" name="rw_all" value="1" id="chkRwAll">
+          <label class="form-check-label small" for="chkRwAll">Untuk seluruh RW (semua RT)</label>
+        </div>
+      </div>
+      <% } else { %>
+      <div class="alert alert-light border py-2 small mb-2">
+        <i class="bi bi-geo-alt me-1"></i> Diterbitkan untuk <strong><%= rtKode || 'RT Anda' %></strong>.
+      </div>
+      <% } %>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Judul</label>
+        <input type="text" name="judul" class="form-control" maxlength="150" required>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Isi</label>
+        <textarea name="isi" class="form-control" rows="4" required></textarea>
+      </div>
+      <div class="row g-2" id="grpAgenda">
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Tanggal Acara</label>
+          <input type="date" name="tanggal_acara" class="form-control">
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Jam</label>
+          <input type="time" name="jam" class="form-control">
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Lokasi</label>
+          <input type="text" name="lokasi" class="form-control" maxlength="100" placeholder="mis. Pos Ronda / Balai Warga">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary btn-lg px-4">Simpan</button>
+    </div>
+  </form></div>
+</div>
+<% } %>
+
+<!-- ============ MODAL: BUAT ADUAN (semua role) ============ -->
+<div class="modal fade" id="modalAduan" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/aduan/buat" enctype="multipart/form-data">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-megaphone me-1"></i>Buat Aduan</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Judul Aduan</label>
+        <input type="text" name="judul" class="form-control" maxlength="150" required placeholder="mis. Lampu jalan mati">
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Kategori</label>
+        <select name="kategori" class="form-select form-select-lg">
+          <% KATEGORI.forEach(k => { %><option value="<%= k %>"><%= k %></option><% }); %>
+        </select>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Isi Aduan</label>
+        <textarea name="isi" class="form-control" rows="4" required placeholder="Jelaskan masalah / aspirasi Anda..."></textarea>
+      </div>
+      <div class="mb-1">
+        <label class="form-label small fw-semibold">Foto <span class="text-muted fw-normal">(opsional, maks 4MB)</span></label>
+        <input type="file" name="foto" class="form-control" accept="image/*">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary btn-lg px-4"><i class="bi bi-send"></i> Kirim Aduan</button>
+    </div>
+  </form></div>
+</div>
+
+<script>
+// Sembunyikan field agenda bila tipe = Pengumuman
+(function () {
+  const sel = document.getElementById('selTipe');
+  if (!sel) return;
+  const grp = document.getElementById('grpAgenda');
+  const sync = () => { grp.style.display = sel.value === 'Agenda' ? '' : 'none'; };
+  sel.addEventListener('change', sync);
+  sync();
+})();
+
+// Centang "seluruh RW" mematikan pilihan RT tujuan
+(function () {
+  const chk = document.getElementById('chkRwAll');
+  const sel = document.getElementById('selRtPeng');
+  if (!chk || !sel) return;
+  const sync = () => {
+    sel.disabled = chk.checked;
+    if (chk.checked) sel.required = false;
+  };
+  chk.addEventListener('change', sync);
+  sync();
+})();
+</script>
+<%- include('../partials/footer') %>

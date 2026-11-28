@@ -1,0 +1,105 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold">Halo, <%= user.nama.split(' ')[0] %> 👋</h5>
+  <button class="btn btn-sm btn-outline-secondary no-print" data-bs-toggle="modal" data-bs-target="#modalPass"><i class="bi bi-key"></i></button>
+</div>
+
+<!-- Saldo kas transparan -->
+<div class="row g-2 g-md-3 mb-3">
+  <div class="col-12"><div class="card" style="background:linear-gradient(120deg,var(--rt-primary),#0ea5a0);color:#fff"><div class="card-body py-3">
+    <div class="small opacity-75">Saldo Kas RT (transparansi warga)</div>
+    <div class="fs-3 fw-bold"><%= H.formatRp(stats.saldo) %></div>
+    <div class="small opacity-75">Masuk <%= H.formatRp(stats.masuk) %> · Keluar <%= H.formatRp(stats.keluar) %></div>
+  </div></div></div>
+  <div class="col-6"><div class="card stat-card"><div class="card-body d-flex align-items-center gap-3 py-3">
+    <i class="bi bi-people"></i><div><div class="stat-value"><%= stats.totalKK %></div><div class="stat-label">KK Warga</div></div>
+  </div></div></div>
+  <div class="col-6"><div class="card stat-card"><div class="card-body d-flex align-items-center gap-3 py-3">
+    <i class="bi bi-exclamation-circle"></i><div><div class="stat-value"><%= tunggakanCount %></div><div class="stat-label">Tagihan Menunggak</div></div>
+  </div></div></div>
+</div>
+
+<% if (tonight) { %>
+<div class="alert d-flex align-items-center gap-2 mb-3" style="background:#ccfbf1;border:1px solid #14b8a6;color:#134e4a">
+  <i class="bi bi-moon-stars fs-4"></i>
+  <div><strong>Ronda Malam Ini — <%= tonight.grup || '-' %></strong><br><span class="small">Petugas: <%= tonight.petugas %></span></div>
+</div>
+<% } %>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-wallet2 me-1"></i>Iuran Saya (<%= kk.blok %>)</h6>
+        <a href="/iuran" class="btn btn-sm btn-primary">Bayar</a>
+      </div>
+      <% const perBulan = {}; tagihan.forEach(t => { (perBulan[t.bulan] = perBulan[t.bulan] || { total: 0, lunas: true }).total += t.jumlah; if (t.status !== 'Lunas') perBulan[t.bulan].lunas = false; }); %>
+      <% const blns = Object.keys(perBulan).sort((a,b)=>a-b).slice(-4); %>
+      <% if (!blns.length) { %><p class="text-muted small mb-0">Belum ada tagihan.</p><% } %>
+      <% blns.forEach(b => { %>
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+          <span><%= H.BULAN_ID[b - 1] %></span>
+          <span>
+            <span class="me-2"><%= H.formatRp(perBulan[b].total) %></span>
+            <span class="badge text-bg-<%= perBulan[b].lunas ? 'success' : 'warning' %> badge-status"><%= perBulan[b].lunas ? 'Lunas' : 'Belum' %></span>
+          </span>
+        </div>
+      <% }); %>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold mb-2"><i class="bi bi-clock-history me-1"></i>Pengajuan Terakhir</h6>
+      <% if (!setoran.length) { %><p class="text-muted small mb-0">Belum ada setoran. Bayar iuran lewat menu Iuran.</p><% } %>
+      <% setoran.forEach(s => { %>
+        <div class="d-flex justify-content-between border-bottom py-2 small">
+          <span><%= s.jenis %> · <%= H.BULAN_SINGKAT[s.bulan - 1] %></span>
+          <span class="badge text-bg-<%= {Pending:'warning',Diterima:'success',Ditolak:'danger'}[s.status] %> badge-status"><%= s.status %></span>
+        </div>
+      <% }); %>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <h6 class="fw-bold mb-2"><i class="bi bi-megaphone me-1"></i>Pengumuman</h6>
+      <% pengumuman.forEach(p => { %>
+        <div class="border-bottom py-2 small">
+          <span class="badge text-bg-<%= p.tipe === 'Agenda' ? 'info' : 'secondary' %> badge-status me-1"><%= p.tipe %></span><strong><%= p.judul %></strong>
+          <div class="text-muted mt-1"><%= p.isi.length > 120 ? p.isi.slice(0, 120) + '…' : p.isi %></div>
+          <% if (p.tanggal_acara) { %><div class="text-primary mt-1"><i class="bi bi-calendar3"></i> <%= H.fmtDate(p.tanggal_acara) %> <%= p.jam || '' %> · <%= p.lokasi || '' %></div><% } %>
+        </div>
+      <% }); %>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-inbox me-1"></i>Aduan Saya</h6>
+        <a href="/aduan" class="btn btn-sm btn-outline-primary">Buat</a>
+      </div>
+      <% if (!aduan.length) { %><p class="text-muted small">Belum ada aduan.</p><% } %>
+      <% aduan.forEach(a => { %>
+        <div class="d-flex justify-content-between border-bottom py-2 small">
+          <span><%= a.judul %></span>
+          <span class="badge text-bg-<%= {Menunggu:'warning',Dikerjakan:'info',Selesai:'success'}[a.status] %> badge-status"><%= a.status %></span>
+        </div>
+      <% }); %>
+    </div></div>
+  </div>
+</div>
+
+<!-- Modal ganti password -->
+<div class="modal fade" id="modalPass" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/password">
+    <div class="modal-header"><h6 class="modal-title">Ganti Password</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small">Password Lama</label><input type="password" name="password_lama" class="form-control" required></div>
+      <div class="mb-2"><label class="form-label small">Password Baru</label><input type="password" name="password_baru" class="form-control" required minlength="6"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary">Simpan</button></div>
+  </form></div>
+</div>
+<%- include('../partials/footer') %>

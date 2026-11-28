@@ -1,0 +1,64 @@
+<%- include('../partials/header') %>
+<% const isEdit = !!kk; %>
+<% const gbwRw = !rtScope; /* RW admin tanpa filter RT: harus memilih RT tujuan */ %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-<%= isEdit ? 'pencil-square' : 'plus-circle' %> me-1"></i><%= isEdit ? 'Edit Kartu Keluarga' : 'Tambah Kartu Keluarga' %></h5>
+  <a href="/kk" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Kembali</a>
+</div>
+
+<form method="post" action="/kk/<%= isEdit ? 'edit/' + kk.id : 'tambah' %>" class="card">
+  <div class="card-body">
+    <div class="row g-3">
+      <% if (gbwRw) { %>
+      <div class="col-12 col-md-6">
+        <label class="form-label">RT Tujuan <span class="text-danger">*</span></label>
+        <select name="rt_id" class="form-select" required>
+          <option value="">-- Pilih RT --</option>
+          <% rtList.forEach(r => { %>
+            <option value="<%= r.id %>" <%= (isEdit && String(kk.rt_id) === String(r.id)) ? 'selected' : '' %>><%= r.kode %></option>
+          <% }); %>
+        </select>
+        <div class="form-text">Anda pengurus RW — tentukan RT pemilik KK ini.</div>
+      </div>
+      <% } else { %>
+      <div class="col-12 col-md-6">
+        <label class="form-label">RT</label>
+        <div><span class="badge text-bg-primary"><%= rtKode || ('RT #' + rtScope) %></span> <span class="text-muted small">KK akan tercatat di RT Anda.</span></div>
+      </div>
+      <% } %>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Nomor KK <span class="text-danger">*</span></label>
+        <input type="text" name="nomor_kk" class="form-control" maxlength="16" inputmode="numeric"
+          placeholder="16 digit NIK / nomor kartu keluarga" value="<%= isEdit ? kk.nomor_kk : '' %>" required>
+        <div class="form-text">Nomor unik 16 digit sesuai kartu keluarga.</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">Blok / Nomor Rumah <span class="text-danger">*</span></label>
+        <input type="text" name="blok" class="form-control" placeholder="A-01" value="<%= isEdit ? kk.blok : '' %>" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">Status Hunian</label>
+        <select name="status_hunian" class="form-select">
+          <% HUNIAN.forEach(h => { %><option value="<%= h %>" <%= (isEdit && kk.status_hunian === h) ? 'selected' : '' %>><%= h %></option><% }); %>
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Alamat</label>
+        <input type="text" name="alamat" class="form-control" placeholder="Jalan / RT / RW" value="<%= isEdit ? (kk.alamat || '') : '' %>">
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Tanggal Masuk</label>
+        <input type="date" name="tanggal_masuk" class="form-control" value="<%= isEdit ? (kk.tanggal_masuk || '') : '' %>">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Catatan</label>
+        <textarea name="catatan" class="form-control" rows="3" placeholder="Catatan tambahan (opsional)"><%= isEdit ? (kk.catatan || '') : '' %></textarea>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer bg-white d-grid d-md-flex justify-content-md-end gap-2">
+    <a href="/kk" class="btn btn-outline-secondary">Batal</a>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Simpan</button>
+  </div>
+</form>
+<%- include('../partials/footer') %>

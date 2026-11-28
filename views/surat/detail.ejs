@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+<% const badge = { 'Diajukan': 'warning', 'Diproses': 'info', 'Disetujui': 'success', 'Ditolak': 'danger' }; %>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-envelope-paper me-1"></i>Detail Pengajuan Surat</h5>
+  <div>
+    <a href="/surat" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <% if (s.status === 'Disetujui' && s.nomor_surat) { %>
+      <a href="/surat/cetak/<%= s.id %>" class="btn btn-sm btn-success"><i class="bi bi-printer"></i> Cetak</a>
+    <% } %>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h6 class="fw-bold mb-0"><%= s.jenis_surat %></h6>
+        <span class="badge text-bg-<%= badge[s.status] %> badge-status"><%= s.status %></span>
+      </div>
+      <table class="table table-sm mb-0" style="font-size:.9rem">
+        <tr><th class="text-muted fw-normal" style="width:40%">Nomor Pengajuan</th><td>#<%= s.id %></td></tr>
+        <tr><th class="text-muted fw-normal">Diajukan</th><td><%= H.fmtDateTime(s.created_at) %> oleh <%= user && user.id === s.user_id ? 'Anda' : 'warga' %></td></tr>
+        <tr><th class="text-muted fw-normal">Keperluan</th><td><%= s.keperluan %></td></tr>
+        <% if (s.data_tambahan) { %><tr><th class="text-muted fw-normal">Data Tambahan</th><td><%= s.data_tambahan %></td></tr><% } %>
+        <% if (s.nomor_surat) { %><tr><th class="text-muted fw-normal">Nomor Surat</th><td class="fw-bold text-success"><%= s.nomor_surat %></td></tr><% } %>
+        <% if (s.catatan_pengurus) { %><tr><th class="text-muted fw-normal">Catatan Pengurus</th><td><%= s.catatan_pengurus %></td></tr><% } %>
+        <% if (s.processed_at) { %><tr><th class="text-muted fw-normal">Diproses</th><td><%= H.fmtDateTime(s.processed_at) %><%= processedBy ? ' · ' + processedBy.nama : '' %></td></tr><% } %>
+      </table>
+    </div></div>
+
+    <% if (isPengurus) { %>
+      <div class="card"><div class="card-body">
+        <h6 class="fw-bold mb-2"><i class="bi bi-check2-square me-1"></i>Verifikasi & Status</h6>
+        <form method="post" action="/surat/status/<%= s.id %>">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Ubah Status</label>
+            <select name="status" class="form-select" required>
+              <% statusList.forEach(st => { %>
+                <option value="<%= st %>" <%= s.status === st ? 'selected' : '' %>><%= st %></option>
+              <% }); %>
+            </select>
+            <div class="form-text">Status <em>Disetujui</em> otomatis membuat nomor surat.</div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Catatan Pengurus (opsional)</label>
+            <textarea name="catatan" class="form-control" rows="2" placeholder="Catatan untuk warga…"><%= s.catatan_pengurus || '' %></textarea>
+          </div>
+          <button class="btn btn-primary btn-sm"><i class="bi bi-save"></i> Simpan Status</button>
+        </form>
+      </div></div>
+    <% } %>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <h6 class="fw-bold mb-2"><i class="bi bi-person-badge me-1"></i>Data Pemohon</h6>
+      <% if (pemohon) { %>
+        <table class="table table-sm mb-0" style="font-size:.88rem">
+          <tr><th class="text-muted fw-normal" style="width:40%">Nama</th><td><%= pemohon.nama %></td></tr>
+          <tr><th class="text-muted fw-normal">NIK</th><td><%= pemohon.nik %></td></tr>
+          <tr><th class="text-muted fw-normal">TTL</th><td><%= (pemohon.tempat_lahir || '-') + ', ' + H.fmtDate(pemohon.tanggal_lahir) %></td></tr>
+          <tr><th class="text-muted fw-normal">JK</th><td><%= pemohon.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' %></td></tr>
+          <tr><th class="text-muted fw-normal">Pekerjaan</th><td><%= pemohon.pekerjaan || '-' %></td></tr>
+          <tr><th class="text-muted fw-normal">Status Keluarga</th><td><%= pemohon.status_keluarga %></td></tr>
+        </table>
+      <% } else { %>
+        <p class="text-muted small mb-0">Pemohon belum dipilih (default: Kepala Keluarga).</p>
+      <% } %>
+    </div></div>
+
+    <div class="card"><div class="card-body">
+      <h6 class="fw-bold mb-2"><i class="bi bi-house-door me-1"></i>Data Kartu Keluarga</h6>
+      <table class="table table-sm mb-0" style="font-size:.88rem">
+        <tr><th class="text-muted fw-normal" style="width:40%">RT</th><td><%= rt ? rt.kode : (s.rt_kode || '-') %></td></tr>
+        <tr><th class="text-muted fw-normal">Nomor KK</th><td><%= kk ? kk.nomor_kk : s.nomor_kk %></td></tr>
+        <tr><th class="text-muted fw-normal">Blok / Alamat</th><td><%= kk ? (kk.blok + (kk.alamat ? ' — ' + kk.alamat : '')) : (s.blok || '-') %></td></tr>
+        <tr><th class="text-muted fw-normal">Status Hunian</th><td><%= kk ? kk.status_hunian : '-' %></td></tr>
+      </table>
+      <% if (s.status === 'Disetujui' && s.nomor_surat) { %>
+        <a href="/surat/cetak/<%= s.id %>" class="btn btn-sm btn-outline-success mt-2"><i class="bi bi-printer"></i> Lihat Versi Cetak</a>
+      <% } %>
+    </div></div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,129 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h5 class="mb-0 fw-bold"><i class="bi bi-wallet2 me-1"></i>Iuran Keluarga Saya</h5>
+    <span class="text-muted small">KK <%= kk ? kk.blok : '-' %> · <%= kk ? kk.nomor_kk : '' %></span>
+  </div>
+  <div class="text-end">
+    <div class="fw-bold text-danger"><%= H.formatRp(totalBelum) %></div>
+    <div class="text-muted" style="font-size:.75rem">Total belum dibayar</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- DAFTAR TAGIHAN + FORM AJUAN SETORAN -->
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Daftar Tagihan <%= tahun %></h6>
+        <form method="get" action="/iuran" class="d-inline">
+          <select name="tahun" class="form-select form-select-sm" onchange="this.form.submit()" style="width:auto">
+            <% for (let y = tahun - 2; y <= tahun + 1; y++) { %>
+              <option value="<%= y %>" <%= y === tahun ? 'selected' : '' %>><%= y %></option>
+            <% } %>
+          </select>
+        </form>
+      </div>
+      <% if (!tagihan.length) { %>
+        <p class="text-muted small mb-0">Belum ada tagihan pada tahun <%= tahun %>. Tagihan dibuat oleh bendahara melalui menu Generate.</p>
+      <% } else { %>
+      <form method="post" action="/iuran/setor" enctype="multipart/form-data" id="formSetor">
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="chkSemua">
+          <label class="form-check-label small fw-semibold" for="chkSemua">Pilih semua tagihan belum dibayar sekaligus</label>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-2">
+            <thead class="table-light"><tr>
+              <th></th><th>Bulan</th><th>Jenis Iuran</th><th class="text-end">Jumlah</th><th>Status</th>
+            </tr></thead>
+            <tbody>
+              <% tagihan.forEach(t => { %>
+                <tr class="<%= t.status === 'Lunas' ? 'table-success' : t.status === 'Ditolak' ? 'table-danger' : '' %>">
+                  <td>
+                    <% if (t.status === 'Belum') { %>
+                      <input type="checkbox" class="form-check-input chkTagihan" name="tagihan_ids" value="<%= t.id %>" data-jumlah="<%= t.jumlah %>">
+                    <% } else { %><span class="text-muted">·</span><% } %>
+                  </td>
+                  <td class="small"><%= BULAN_ID[t.bulan - 1] %> <%= t.tahun %></td>
+                  <td class="small"><%= t.jenis %></td>
+                  <td class="small text-end"><%= H.formatRp(t.jumlah) %></td>
+                  <td><span class="badge text-bg-<%= t.status === 'Lunas' ? 'success' : t.status === 'Ditolak' ? 'danger' : 'warning' %> badge-status"><%= t.status %></span></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-top pt-3">
+          <h6 class="fw-bold small mb-2"><i class="bi bi-credit-card me-1"></i>Bayar / Ajukan Setoran</h6>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Metode Pembayaran</label>
+              <select name="metode" class="form-select form-select-sm">
+                <option value="Transfer">Transfer Bank</option>
+                <option value="QRIS">QRIS</option>
+                <option value="Tunai">Tunai (nanti dicatat pengurus)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Jumlah Dipilih</label>
+              <input type="text" id="totalDipilih" class="form-control form-control-sm bg-light" value="Rp 0" readonly>
+            </div>
+            <div class="col-12">
+              <label class="form-label small">Foto Bukti Transfer <span class="text-muted">(opsional, maks 4 MB)</span></label>
+              <input type="file" name="bukti" class="form-control form-control-sm" accept="image/*">
+            </div>
+            <div class="col-12">
+              <label class="form-label small">Catatan <span class="text-muted">(opsional)</span></label>
+              <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Mis. transfer BCA a.n. Budi">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm mt-3 w-100"
+            onclick="if(!document.querySelector('.chkTagihan:checked')){alert('Pilih dulu tagihan yang mau dibayar.');return false}">
+            <i class="bi bi-send"></i> Kirim Pengajuan Setoran
+          </button>
+          <p class="text-muted mt-2 mb-0" style="font-size:.75rem">Pengajuan akan diverifikasi bendahara. Status berubah menjadi Diterima/Ditolak.</p>
+        </div>
+      </form>
+      <% } %>
+    </div></div>
+  </div>
+
+  <!-- RIWAYAT PENGAJUAN -->
+  <div class="col-lg-5">
+    <div class="card"><div class="card-body">
+      <h6 class="fw-bold mb-2"><i class="bi bi-clock-history me-1"></i>Riwayat Pengajuan Setoran</h6>
+      <% if (!setoran.length) { %><p class="text-muted small mb-0">Belum ada pengajuan.</p><% } %>
+      <% setoran.forEach(s => { %>
+        <div class="border-bottom py-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="small fw-semibold"><%= s.jenis %> · <%= BULAN_ID[s.bulan - 1] %> <%= s.tahun %></span>
+            <span class="badge text-bg-<%= { Pending: 'warning', Diterima: 'success', Ditolak: 'danger' }[s.status] %> badge-status"><%= s.status %></span>
+          </div>
+          <div class="text-muted" style="font-size:.75rem">
+            <%= H.formatRp(s.jumlah) %> · <%= s.metode %> · diajukan <%= H.fmtDateTime(s.created_at) %>
+            <% if (s.bukti_url) { %> · <a href="<%= s.bukti_url %>" target="_blank">lihat bukti</a><% } %>
+          </div>
+          <% if (s.catatan) { %><div class="text-muted small mt-1"><i class="bi bi-chat-left-text"></i> <%= s.catatan %></div><% } %>
+        </div>
+      <% }); %>
+    </div></div>
+  </div>
+</div>
+
+<script>
+function hitungTotal() {
+  let t = 0;
+  document.querySelectorAll('.chkTagihan:checked').forEach((c) => { t += +c.dataset.jumlah || 0; });
+  document.getElementById('totalDipilih').value =
+    'Rp ' + t.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+document.querySelectorAll('.chkTagihan').forEach((c) => c.addEventListener('change', hitungTotal));
+const chkSemua = document.getElementById('chkSemua');
+if (chkSemua) chkSemua.addEventListener('change', () => {
+  document.querySelectorAll('.chkTagihan').forEach((c) => { c.checked = chkSemua.checked; });
+  hitungTotal();
+});
+</script>
+<%- include('../partials/footer') %>

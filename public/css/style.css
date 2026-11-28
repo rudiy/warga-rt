@@ -1,0 +1,127 @@
+:root {
+  --rt-primary: #0f766e;
+  --rt-primary-dark: #115e59;
+  --rt-bg: #f1f5f9;
+}
+body { background: var(--rt-bg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+.topbar {
+  background: linear-gradient(90deg, var(--rt-primary), #0ea5a0);
+  color: #fff; padding: .65rem 1rem;
+  position: sticky; top: 0; z-index: 1030;
+}
+.brand-icon { font-size: 1.5rem; }
+.brand-title { font-weight: 700; line-height: 1.1; }
+.brand-sub { font-size: .72rem; opacity: .85; }
+
+.app-shell { display: flex; min-height: calc(100vh - 60px); }
+.sidebar {
+  width: 240px; flex-shrink: 0; background: #fff;
+  border-right: 1px solid #e2e8f0; padding: .75rem .5rem;
+}
+.sidebar .nav-link {
+  color: #334155; border-radius: .6rem; padding: .6rem .85rem;
+  font-size: .92rem; margin-bottom: .15rem;
+}
+.sidebar .nav-link:hover { background: #f0fdfa; color: var(--rt-primary-dark); }
+.sidebar .nav-link.active { background: var(--rt-primary); color: #fff; }
+
+.content { flex: 1; padding: 1.1rem; max-width: 1200px; }
+
+.bottombar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 1040;
+  background: #fff; border-top: 1px solid #e2e8f0;
+  display: flex; justify-content: space-around; padding: .35rem 0 .45rem;
+}
+.bitem {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: .68rem; color: #64748b; text-decoration: none; min-width: 60px;
+  padding: .3rem .2rem; border-radius: .5rem;
+}
+.bitem i { font-size: 1.25rem; }
+.bitem.active { color: var(--rt-primary); font-weight: 600; }
+
+.card { border: none; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); border-radius: .9rem; }
+.stat-card .stat-value { font-size: 1.45rem; font-weight: 700; color: var(--rt-primary-dark); }
+.stat-card .stat-label { font-size: .78rem; color: #64748b; }
+.stat-card i { font-size: 1.5rem; color: #99f6e4; background: var(--rt-primary); border-radius: .7rem; padding: .45rem; }
+
+.btn-primary, .btn-primary:focus { background: var(--rt-primary); border-color: var(--rt-primary); }
+.btn-primary:hover { background: var(--rt-primary-dark); }
+.table { font-size: .9rem; }
+.table thead th { background: #f8fafc; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: #475569; white-space: nowrap; }
+.table td { vertical-align: middle; }
+
+.badge-status { font-size: .72rem; padding: .35em .6em; border-radius: 2rem; }
+.matriks-cell { cursor: pointer; text-align: center; font-size: .75rem; min-width: 42px; }
+.cell-lunas { background: #d1fae5 !important; color: #065f46; }
+.cell-belum { background: #fef3c7 !important; color: #92400e; }
+.cell-tunggak { background: #fee2e2 !important; color: #991b1b; }
+
+@media (max-width: 991.98px) {
+  .content { padding: .8rem .7rem; }
+  .btn { padding: .55rem .9rem; }
+  .table-responsive { font-size: .85rem; }
+}
+
+/* Tablet (md–lg): padatkan tipografi & kartu */
+@media (max-width: 1199.98px) {
+  .content { max-width: 100%; }
+  .stat-card .stat-value { font-size: 1.25rem; }
+  .card { border-radius: .75rem; }
+}
+
+/* HP besar & tablet portrait */
+@media (max-width: 767.98px) {
+  .brand-title { font-size: .95rem; }
+  .brand-icon { font-size: 1.2rem; }
+  .topbar { padding: .5rem .75rem; }
+  .card-body { padding: .85rem; }
+  .stat-card .stat-value { font-size: 1.05rem; }
+  .stat-card .stat-label { font-size: .68rem; }
+  .table { font-size: .82rem; }
+  .table thead th { font-size: .68rem; }
+  .btn-sm { padding: .35rem .6rem; }
+  .modal-dialog { margin: .5rem; }
+  .modal-content { border-radius: .75rem; }
+  .form-label { margin-bottom: .25rem; }
+  /* Matriks iuran: sel lebih ramping agar muat tanpa scroll berlebihan */
+  .matriks-cell { min-width: 30px; padding: .2rem !important; }
+  #tblMatriks thead th { font-size: .6rem; padding: .25rem .1rem; }
+  #tblMatriks td:first-child, #tblMatriks th:first-child { min-width: 110px; font-size: .75rem; }
+  /* Ruang tanda tangan surat tetap terbaca di layar HP */
+  .print-surat { padding: 1.2rem; }
+}
+
+/* Tablet landscape / layar sentuh: sidebar tetap, konten lebih lega */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .sidebar { width: 210px; }
+  .sidebar .nav-link { padding: .5rem .7rem; font-size: .86rem; }
+}
+
+/* Chip/gap kecil antar tombol filter */
+.d-flex.flex-wrap.gap-2 .btn { white-space: nowrap; }
+.border-dashed { border-style: dashed !important; }
+
+/* Login */
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--rt-primary), #0ea5a0); padding: 1rem; }
+.login-card { max-width: 420px; width: 100%; }
+
+/* Surat cetak */
+@media print {
+  .topbar, .sidebar, .bottombar, .no-print { display: none !important; }
+  .content { padding: 0; max-width: 100%; }
+  body { background: #fff; }
+  .print-surat { box-shadow: none !important; border: none !important; padding: 12mm 0; }
+  .img-ttd, .img-stempel { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.print-surat { background: #fff; max-width: 800px; margin: 0 auto; padding: 2.5rem; }
+.kop-surat { text-align: center; border-bottom: 4px double #0f172a; padding-bottom: .6rem; margin-bottom: 1.2rem; }
+.kop-surat h4 { margin: 0; font-weight: 800; letter-spacing: .5px; }
+.kop-surat p { margin: 0; font-size: .85rem; }
+
+/* Ruang tanda tangan & stempel (ukuran fisik ± stabil saat dicetak A4) */
+.ruang-ttd { position: relative; height: 26mm; display: flex; align-items: flex-end; }
+.img-ttd { height: 22mm; max-width: 60mm; object-fit: contain; margin-left: 6mm; }
+.img-stempel { position: absolute; left: 0; bottom: 2mm; height: 20mm; max-width: 26mm; object-fit: contain; opacity: .9; transform: rotate(-6deg); }
+.placeholder-ttd { border: 1px dashed #999; color: #999; font-size: .7rem; padding: 2px 8px; align-self: flex-end; }

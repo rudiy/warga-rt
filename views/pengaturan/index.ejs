@@ -1,0 +1,292 @@
+<%- include('../partials/header') %>
+<% const roleLabel = { admin: 'Ketua RT', sekretaris: 'Sekretaris', bendahara: 'Bendahara', warga: 'Warga' }; %>
+<% const roleWarna = { admin: 'primary', sekretaris: 'info', bendahara: 'warning', warga: 'secondary' }; %>
+<% const roleOpts = isRw ? ROLES : ROLES.filter(r => r !== 'admin'); %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-gear me-1"></i>Pengaturan
+    <span class="badge text-bg-<%= isRw ? 'primary' : 'light' %> <%= isRw ? '' : 'border' %> align-middle ms-1" style="font-size:.7rem">
+      <%= isRw ? 'Tingkat RW (semua RT)' : (rtKode || 'RT') %>
+    </span>
+  </h5>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalUserTambah">
+    <i class="bi bi-person-plus"></i> Tambah User
+  </button>
+</div>
+
+<div class="row g-3">
+  <!-- ============ PROFIL RT ============ -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-body py-2"><h6 class="fw-bold mb-0"><i class="bi bi-house-door me-1"></i>Profil Lingkungan</h6>
+        <div class="text-muted" style="font-size:.75rem">Informasi umum RW, tampil di dokumen &amp; aplikasi.
+          <% if (isRw) { %><a href="/rt-admin">Kelola daftar RT &amp; pengurusnya di sini.</a><% } %></div></div>
+      <form method="post" action="/pengaturan/profil">
+        <div class="card-body pt-2">
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label small fw-semibold">Nama RT/RW</label>
+              <input type="text" name="nama_rt" class="form-control" value="<%= settings.nama_rt %>" required></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Perumahan</label>
+              <input type="text" name="nama_perumahan" class="form-control" value="<%= settings.nama_perumahan %>"></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Kelurahan</label>
+              <input type="text" name="kelurahan" class="form-control" value="<%= settings.kelurahan || '' %>"></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Kecamatan</label>
+              <input type="text" name="kecamatan" class="form-control" value="<%= settings.kecamatan || '' %>"></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Kota/Kabupaten</label>
+              <input type="text" name="kota" class="form-control" value="<%= settings.kota || '' %>"></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Provinsi</label>
+              <input type="text" name="provinsi" class="form-control" value="<%= settings.provinsi || '' %>"></div>
+            <div class="col-4"><label class="form-label small fw-semibold">Kode Pos</label>
+              <input type="text" name="kode_pos" class="form-control" maxlength="5" value="<%= settings.kode_pos || '' %>"></div>
+            <div class="col-4"><label class="form-label small fw-semibold">Telepon</label>
+              <input type="text" name="telp" class="form-control" value="<%= settings.telp || '' %>"></div>
+            <div class="col-4"><label class="form-label small fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control" value="<%= settings.email || '' %>"></div>
+          </div>
+          <hr class="my-3">
+          <h6 class="fw-bold small mb-2"><i class="bi bi-person-badge me-1"></i>Pengurus</h6>
+          <div class="row g-2">
+            <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Ketua RT</label>
+              <input type="text" name="ketua_nama" class="form-control" value="<%= settings.ketua_nama || '' %>"></div>
+            <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Sekretaris</label>
+              <input type="text" name="sekretaris_nama" class="form-control" value="<%= settings.sekretaris_nama || '' %>"></div>
+            <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Bendahara</label>
+              <input type="text" name="bendahara_nama" class="form-control" value="<%= settings.bendahara_nama || '' %>"></div>
+          </div>
+        </div>
+        <div class="card-footer bg-white border-0 pb-3">
+          <button class="btn btn-primary btn-lg w-100"><i class="bi bi-check-lg"></i> Simpan Profil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MANAJEMEN USER ============ -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-body py-2 d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-people me-1"></i>Manajemen User</h6>
+          <div class="text-muted" style="font-size:.75rem"><%= users.length %> akun terdaftar · <%= isRw ? 'semua RT (tingkat RW)' : (rtKode || 'RT Anda') %></div>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalUserTambah">
+          <i class="bi bi-person-plus"></i> Tambah
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Nama / Username</th><th>Role</th><% if (isRw) { %><th class="d-none d-md-table-cell">RT</th><% } %><th class="d-none d-md-table-cell">KK</th><th>Status</th><th class="text-end">Aksi</th></tr>
+          </thead>
+          <tbody>
+            <% users.forEach(usr => { %>
+              <% const bolehEdit = usr.id === user.id || (isRw || (usr.role !== 'admin' && user.rt_id != null && usr.rt_id === user.rt_id)); %>
+              <tr>
+                <td>
+                  <span class="fw-semibold"><%= usr.nama %></span>
+                  <% if (usr.id === user.id) { %><span class="badge text-bg-light border ms-1" style="font-size:.65rem">Anda</span><% } %>
+                  <div class="text-muted" style="font-size:.72rem"><%= usr.username %></div>
+                </td>
+                <td><span class="badge text-bg-<%= roleWarna[usr.role] %> badge-status"><%= roleLabel[usr.role] %></span></td>
+                <% if (isRw) { %>
+                  <td class="d-none d-md-table-cell">
+                    <span class="badge text-bg-<%= usr.rt_id == null ? 'primary' : 'light' %> <%= usr.rt_id == null ? '' : 'border' %> badge-status">
+                      <%= usr.rt_id == null ? 'RW' : (usr.rt_kode || '-') %>
+                    </span>
+                  </td>
+                <% } %>
+                <td class="d-none d-md-table-cell small"><%= usr.blok || (usr.nomor_kk ? usr.nomor_kk.slice(-6) : '-') %></td>
+                <td>
+                  <span class="badge text-bg-<%= usr.aktif ? 'success' : 'danger' %> badge-status"><%= usr.aktif ? 'Aktif' : 'Nonaktif' %></span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <% if (bolehEdit) { %>
+                    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editUser-<%= usr.id %>" title="Ubah akun">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                  <% } %>
+                  <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#resetUser-<%= usr.id %>" title="Reset password">
+                    <i class="bi bi-key"></i>
+                  </button>
+                  <% if (usr.id !== user.id) { %>
+                    <form method="post" action="/pengaturan/users/toggle/<%= usr.id %>" class="d-inline"
+                          onsubmit="return confirm('<%= usr.aktif ? 'Nonaktifkan' : 'Aktifkan' %> akun <%= usr.nama %>?')">
+                      <button class="btn btn-sm btn-outline-<%= usr.aktif ? 'warning' : 'success' %>" title="<%= usr.aktif ? 'Nonaktifkan' : 'Aktifkan' %>">
+                        <i class="bi bi-<%= usr.aktif ? 'person-x' : 'person-check' %>"></i>
+                      </button>
+                    </form>
+                    <form method="post" action="/pengaturan/users/hapus/<%= usr.id %>" class="d-inline"
+                          onsubmit="return confirm('Hapus akun <%= usr.nama %> (<%= usr.username %>)? Tindakan ini tidak dapat dibatalkan.')">
+                      <button class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: TAMBAH USER ============ -->
+<div class="modal fade" id="modalUserTambah" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/pengaturan/users/tambah">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-person-plus me-1"></i>Tambah User</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small fw-semibold">Nama Lengkap</label>
+        <input type="text" name="nama" class="form-control" required maxlength="100"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Username (NIK / No. HP)</label>
+        <input type="text" name="username" class="form-control" required maxlength="50"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Password <span class="text-muted fw-normal">(min. 6 karakter)</span></label>
+        <input type="password" name="password" class="form-control" required minlength="6"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Role</label>
+        <select name="role" id="selRoleUser" class="form-select form-select-lg">
+          <% roleOpts.forEach(r => { %><option value="<%= r %>"><%= roleLabel[r] %><%= r === 'admin' ? ' / Pengurus RW' : '' %></option><% }); %>
+        </select>
+        <% if (!isRw) { %><div class="form-text">Admin tingkat RT hanya dapat membuat akun bendahara, sekretaris, dan warga untuk RT-nya.</div><% } %></div>
+      <div class="mb-2" id="grpRtUser">
+        <label class="form-label small fw-semibold">RT Akun</label>
+        <% if (isRw) { %>
+          <select name="rt_id" id="selRtUser" class="form-select form-select-lg">
+            <option value="rw">Seluruh RW (admin tingkat RW)</option>
+            <% rtRows.forEach(r => { %>
+              <option value="<%= r.id %>" <%= rtScope === r.id ? 'selected' : '' %>><%= r.kode %></option>
+            <% }); %>
+          </select>
+          <div class="form-text">Wajib dipilih untuk role bendahara/sekretaris. Untuk role warga, RT mengikuti KK yang ditautkan.</div>
+        <% } else { %>
+          <div><span class="badge text-bg-light border"><i class="bi bi-geo-alt me-1"></i><%= rtKode || 'RT Anda' %> (otomatis)</span></div>
+          <div class="form-text">Akun baru selalu tercatat untuk RT Anda.</div>
+        <% } %>
+      </div>
+      <div class="mb-1" id="grpKkUser">
+        <label class="form-label small fw-semibold">Tautkan ke KK</label>
+        <select name="kk_id" class="form-select">
+          <option value="">-- Pilih KK warga --</option>
+          <% daftarKK.forEach(k => { %>
+            <option value="<%= k.id %>"><%= k.blok %> — <%= k.nomor_kk %><%= isRw ? ' (' + (k.rt_kode || 'tanpa RT') + ')' : '' %></option>
+          <% }); %>
+        </select>
+        <div class="form-text">Wajib untuk role Warga agar dapat melihat &amp; membuat aduan/keluarga.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary px-4">Simpan User</button>
+    </div>
+  </form></div>
+</div>
+
+<!-- ============ MODAL: UBAH USER (per user) ============ -->
+<% users.forEach(usr => { %>
+  <% const diri = usr.id === user.id; %>
+  <% const boleh = diri || isRw || (usr.role !== 'admin' && user.rt_id != null && usr.rt_id === user.rt_id); %>
+  <% if (boleh) { %>
+  <% const opts = roleOpts.includes(usr.role) ? roleOpts : roleOpts.concat([usr.role]); %>
+  <div class="modal fade" id="editUser-<%= usr.id %>" tabindex="-1">
+    <div class="modal-dialog"><form class="modal-content form-edit-user" method="post" action="/pengaturan/users/edit/<%= usr.id %>">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-person-gear me-1"></i>Ubah User</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label small fw-semibold">Nama Lengkap</label>
+          <input type="text" name="nama" class="form-control" value="<%= usr.nama %>" required maxlength="100"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Username (NIK / No. HP)</label>
+          <input type="text" name="username" class="form-control" value="<%= usr.username %>" required maxlength="50"></div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small fw-semibold">Role</label>
+            <% if (diri) { %>
+              <div><span class="badge text-bg-light border mt-2"><%= roleLabel[usr.role] %></span></div>
+              <div class="form-text">Role akun sendiri tidak dapat diubah.</div>
+            <% } else { %>
+              <select name="role" data-role class="form-select">
+                <% opts.forEach(r => { %><option value="<%= r %>" <%= usr.role === r ? 'selected' : '' %>><%= roleLabel[r] || r %></option><% }); %>
+              </select>
+            <% } %></div>
+          <div class="col-6"><label class="form-label small fw-semibold">RT Akun</label>
+            <% if (diri || !isRw) { %>
+              <div><span class="badge text-bg-<%= usr.rt_id == null ? 'primary' : 'light' %> <%= usr.rt_id == null ? '' : 'border' %> mt-2">
+                <%= usr.rt_id == null ? 'Seluruh RW' : (usr.rt_kode || '-') %></span></div>
+              <div class="form-text"><%= diri ? 'RT akun sendiri terkunci.' : 'Tetap pada RT Anda.' %></div>
+            <% } else { %>
+              <select name="rt_id" data-rt class="form-select">
+                <option value="rw" <%= usr.rt_id == null ? 'selected' : '' %>>Seluruh RW (admin tingkat RW)</option>
+                <% rtRows.forEach(r => { %><option value="<%= r.id %>" <%= usr.rt_id === r.id ? 'selected' : '' %>><%= r.kode %></option><% }); %>
+              </select>
+            <% } %></div>
+        </div>
+        <div class="mb-1 mt-2 <%= usr.role === 'warga' ? '' : 'd-none' %>" data-kk>
+          <label class="form-label small fw-semibold">Tautkan ke KK</label>
+          <select name="kk_id" class="form-select">
+            <option value="">-- Pilih KK warga --</option>
+            <% daftarKK.forEach(k => { %>
+              <option value="<%= k.id %>" <%= usr.kk_id === k.id ? 'selected' : '' %>><%= k.blok %> — <%= k.nomor_kk %><%= isRw ? ' (' + (k.rt_kode || 'tanpa RT') + ')' : '' %></option>
+            <% }); %>
+          </select>
+          <div class="form-text">Hanya untuk role Warga; RT akun otomatis mengikuti KK yang ditautkan.</div>
+        </div>
+        <% if (diri) { %>
+          <div class="alert alert-warning py-2 small mt-2 mb-0">
+            <i class="bi bi-exclamation-triangle me-1"></i>Akun sendiri: hanya nama &amp; username yang dapat diubah.
+          </div>
+        <% } %>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+        <button class="btn btn-primary px-4">Simpan Perubahan</button>
+      </div>
+    </form></div>
+  </div>
+  <% } %>
+<% }); %>
+
+<!-- ============ MODAL: RESET PASSWORD (per user) ============ -->
+<% users.forEach(usr => { %>
+<div class="modal fade" id="resetUser-<%= usr.id %>" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/pengaturan/users/reset/<%= usr.id %>">
+    <div class="modal-header">
+      <h6 class="modal-title"><i class="bi bi-key me-1"></i>Reset Password</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <p class="small mb-2">User: <strong><%= usr.nama %></strong> (<%= usr.username %>)</p>
+      <div class="mb-1"><label class="form-label small fw-semibold">Password Baru</label>
+        <input type="password" name="password" class="form-control" required minlength="6" placeholder="Minimal 6 karakter"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+      <button class="btn btn-primary px-4">Reset Password</button>
+    </div>
+  </form></div>
+</div>
+<% }); %>
+
+<script>
+// Role warga: RT mengikuti KK yang ditautkan, jadi pilihan RT disembunyikan
+(function () {
+  const sel = document.getElementById('selRoleUser');
+  const grp = document.getElementById('grpKkUser');
+  const grpRt = document.getElementById('grpRtUser');
+  const sync = () => {
+    grp.style.display = sel.value === 'warga' ? '' : 'none';
+    if (grpRt) grpRt.style.display = sel.value === 'warga' ? 'none' : '';
+  };
+  sel.addEventListener('change', sync);
+  sync();
+})();
+
+// Modal ubah user: tautan KK hanya untuk role warga
+document.querySelectorAll('.form-edit-user').forEach(function (form) {
+  const sel = form.querySelector('[data-role]');
+  const kk = form.querySelector('[data-kk]');
+  if (!sel || !kk) return;
+  const sync = () => { kk.classList.toggle('d-none', sel.value !== 'warga'); };
+  sel.addEventListener('change', sync);
+});
+</script>
+<%- include('../partials/footer') %>

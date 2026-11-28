@@ -1,0 +1,176 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-cash-stack me-1"></i>Buku Kas Umum
+  <span class="badge text-bg-light align-middle"><%= rtKode || 'Gabungan Semua RT' %></span></h5>
+  <div class="d-flex gap-2 no-print">
+    <a href="/kas/laporan" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-bar-graph"></i> Laporan</a>
+    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambah"><i class="bi bi-plus-lg"></i> Transaksi</button>
+  </div>
+</div>
+
+<!-- Ringkasan saldo -->
+<div class="row g-2 mb-3">
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#065f46"><%= H.formatRp(totalMasuk) %></div>
+    <div class="stat-label">Masuk (periode)</div>
+  </div></div></div>
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#991b1b"><%= H.formatRp(totalKeluar) %></div>
+    <div class="stat-label">Keluar (periode)</div>
+  </div></div></div>
+  <div class="col-4"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem"><%= H.formatRp(saldo.saldo) %></div>
+    <div class="stat-label">Saldo Kas <%= rtKode || '(gabungan semua RT)' %></div>
+  </div></div></div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3"><div class="card-body py-3 no-print">
+  <form method="get" action="/kas" class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label small mb-1">Bulan</label>
+      <select name="bulan" class="form-select form-select-sm">
+        <option value="">Semua bulan</option>
+        <% BULAN_ID.forEach((b, i) => { %><option value="<%= i + 1 %>" <%= String(f.bulan) === String(i + 1) ? 'selected' : '' %>><%= b %></option><% }); %>
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label small mb-1">Tahun</label>
+      <select name="tahun" class="form-select form-select-sm">
+        <% tahunList.forEach(y => { %><option value="<%= y %>" <%= y === f.tahun ? 'selected' : '' %>><%= y %></option><% }); %>
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label small mb-1">Tipe</label>
+      <select name="tipe" class="form-select form-select-sm">
+        <option value="">Semua</option>
+        <option value="masuk" <%= f.tipe === 'masuk' ? 'selected' : '' %>>Pemasukan</option>
+        <option value="keluar" <%= f.tipe === 'keluar' ? 'selected' : '' %>>Pengeluaran</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+      <a href="/kas" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div></div>
+
+<!-- Tabel transaksi -->
+<div class="card"><div class="card-body p-0">
+  <div class="table-responsive">
+    <table class="table table-hover table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Tanggal</th><th>Tipe</th><th>Kategori</th><th>Keterangan</th><th class="text-end">Jumlah</th>
+          <% if (!rtScope) { %><th>RT</th><% } %><th>Bukti</th><th class="text-end no-print">Aksi</th></tr>
+      </thead>
+      <tbody>
+        <% if (!rows.length) { %><tr><td colspan="<%= rtScope ? 7 : 8 %>" class="text-center text-muted py-4">Belum ada transaksi pada periode ini.</td></tr><% } %>
+        <% rows.forEach(r => { %>
+          <tr>
+            <td class="small"><%= H.fmtDate(r.tanggal) %></td>
+            <td><span class="badge text-bg-<%= r.tipe === 'masuk' ? 'success' : 'danger' %> badge-status"><%= r.tipe === 'masuk' ? 'Masuk' : 'Keluar' %></span></td>
+            <td class="small"><%= r.kategori || '-' %></td>
+            <td class="small"><%= r.keterangan %></td>
+            <td class="small text-end fw-semibold <%= r.tipe === 'masuk' ? 'text-success' : 'text-danger' %>"><%= r.tipe === 'masuk' ? '+' : '-' %><%= H.formatRp(r.jumlah) %></td>
+            <% if (!rtScope) { %><td><span class="badge text-bg-info badge-status"><%= r.rt_kode || '-' %></span></td><% } %>
+            <td>
+              <% if (r.bukti_url) { %>
+                <a href="<%= r.bukti_url %>" target="_blank"><img src="<%= r.bukti_url %>" alt="nota" style="height:40px;border-radius:.3rem;object-fit:cover;border:1px solid #dee2e6"></a>
+              <% } else { %><span class="text-muted">-</span><% } %>
+            </td>
+            <td class="text-end no-print">
+              <button class="btn btn-sm btn-outline-primary py-0" data-bs-toggle="modal" data-bs-target="#modalEdit<%= r.id %>" title="Edit"><i class="bi bi-pencil"></i></button>
+              <form method="post" action="/kas/hapus/<%= r.id %>" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger py-0" data-confirm="Hapus transaksi '<%= r.keterangan %>' (<%= H.formatRp(r.jumlah) %>)?" title="Hapus"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+      <% if (rows.length) { %>
+      <tfoot class="table-light">
+        <tr>
+          <td colspan="<%= rtScope ? 4 : 5 %>" class="small fw-bold text-end">Total periode terfilter:</td>
+          <td class="text-end small fw-bold text-success">+<%= H.formatRp(totalMasuk) %></td>
+          <td class="text-end small fw-bold text-danger">-<%= H.formatRp(totalKeluar) %></td>
+          <td></td>
+        </tr>
+      </tfoot>
+      <% } %>
+    </table>
+  </div>
+</div></div>
+
+<!-- Modal tambah transaksi -->
+<div class="modal fade" id="modalTambah" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="/kas/tambah" enctype="multipart/form-data">
+      <div class="modal-header py-2"><h6 class="modal-title">Tambah Transaksi Kas</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <% if (!rtScope) { %>
+        <div class="mb-2"><label class="form-label small">RT Tujuan Kas <span class="text-danger">*</span></label>
+          <select name="rt_id" class="form-select form-select-sm" required>
+            <option value="">— Pilih RT —</option>
+            <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+          </select>
+          <div class="form-text">Kas dicatat per RT, jadi RT tujuan wajib dipilih saat Anda melihat gabungan semua RT.</div></div>
+        <% } else { %>
+        <div class="alert alert-light border py-2 small mb-2"><i class="bi bi-diagram-3 me-1"></i> Transaksi ini dicatat pada kas <strong><%= rtKode %></strong>.</div>
+        <% } %>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small">Tipe <span class="text-danger">*</span></label>
+            <select name="tipe" class="form-select form-select-sm"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div>
+          <div class="col-6"><label class="form-label small">Tanggal</label>
+            <input type="date" name="tanggal" class="form-control form-control-sm" value="<%= today %>"></div>
+          <div class="col-6"><label class="form-label small">Kategori</label>
+            <input name="kategori" class="form-control form-control-sm" list="katList" placeholder="Iuran / Kegiatan / Operasional...">
+            <datalist id="katList">
+              <option value="Iuran"></option><option value="Kegiatan"></option><option value="Operasional"></option>
+              <option value="Sumbangan"></option><option value="Bantuan"></option><option value="Lainnya"></option>
+            </datalist></div>
+          <div class="col-6"><label class="form-label small">Jumlah (Rp) <span class="text-danger">*</span></label>
+            <input type="number" name="jumlah" class="form-control form-control-sm" min="1" step="500" required></div>
+          <div class="col-12"><label class="form-label small">Keterangan <span class="text-danger">*</span></label>
+            <input name="keterangan" class="form-control form-control-sm" required placeholder="Mis. Beli lampu pos ronda"></div>
+          <div class="col-12"><label class="form-label small">Foto Nota / Struk <span class="text-muted">(opsional, maks 4 MB)</span></label>
+            <input type="file" name="bukti" class="form-control form-control-sm" accept="image/*"></div>
+        </div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal edit per transaksi -->
+<% rows.forEach(r => { %>
+<div class="modal fade" id="modalEdit<%= r.id %>" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="/kas/edit/<%= r.id %>" enctype="multipart/form-data">
+      <div class="modal-header py-2"><h6 class="modal-title">Edit Transaksi #<%= r.id %>
+        <% if (!rtScope) { %><span class="badge text-bg-info badge-status ms-1"><%= r.rt_kode || '-' %></span><% } %></h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small">Tipe</label>
+            <select name="tipe" class="form-select form-select-sm">
+              <option value="masuk" <%= r.tipe === 'masuk' ? 'selected' : '' %>>Pemasukan</option>
+              <option value="keluar" <%= r.tipe === 'keluar' ? 'selected' : '' %>>Pengeluaran</option>
+            </select></div>
+          <div class="col-6"><label class="form-label small">Tanggal</label>
+            <input type="date" name="tanggal" class="form-control form-control-sm" value="<%= r.tanggal %>"></div>
+          <div class="col-6"><label class="form-label small">Kategori</label>
+            <input name="kategori" class="form-control form-control-sm" value="<%= r.kategori || '' %>"></div>
+          <div class="col-6"><label class="form-label small">Jumlah (Rp)</label>
+            <input type="number" name="jumlah" class="form-control form-control-sm" min="1" step="500" value="<%= r.jumlah %>" required></div>
+          <div class="col-12"><label class="form-label small">Keterangan</label>
+            <input name="keterangan" class="form-control form-control-sm" value="<%= r.keterangan %>" required></div>
+          <div class="col-12"><label class="form-label small">Ganti Foto Nota <span class="text-muted">(kosongkan untuk tetap)</span></label>
+            <input type="file" name="bukti" class="form-control form-control-sm" accept="image/*">
+            <% if (r.bukti_url) { %><div class="mt-1"><a href="<%= r.bukti_url %>" target="_blank" class="small">bukti saat ini &rarr;</a></div><% } %></div>
+        </div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan Perubahan</button></div>
+    </form>
+  </div>
+</div>
+<% }); %>
+<%- include('../partials/footer') %>

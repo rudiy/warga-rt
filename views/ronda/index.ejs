@@ -1,0 +1,259 @@
+<%- include('../partials/header') %>
+<%
+  const logBadge = { 'Buku Tamu': 'info', 'Laporan Kejadian': 'danger', 'Patroli': 'secondary' };
+  const dayName = (t) => H.HARI_ID[new Date(String(t) + 'T00:00:00').getDay()];
+%>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-moon-stars me-1"></i>Jadwal Ronda &amp; Keamanan</h5>
+  <% if (isPengurus) { %>
+    <form method="post" action="/ronda/generate" class="d-flex gap-2" onsubmit="return confirm('Generate jadwal rotasi '+(this.minggu.value||4)+' minggu ke depan? Tanggal yang sudah ada akan dilewati.')">
+      <% if (!rtScope) { %>
+        <select name="rt_id" class="form-select form-select-sm" style="width:110px" title="RT target" required>
+          <option value="" disabled selected>Pilih RT</option>
+          <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+        </select>
+      <% } %>
+      <input type="number" name="minggu" class="form-control form-control-sm" style="width:80px" value="4" min="1" max="12" title="Minggu ke depan">
+      <button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-magic"></i> Generate Otomatis</button>
+    </form>
+  <% } %>
+</div>
+
+<!-- Banner malam ini -->
+<% if (tonightList.length) { tonightList.forEach(tonight => { %>
+  <div class="alert d-flex align-items-center gap-3 mb-3" style="background:#ccfbf1;border:1px solid #14b8a6;color:#134e4a">
+    <i class="bi bi-moon-stars-fill fs-2"></i>
+    <div>
+      <div class="fw-bold">Jadwal Ronda Malam Ini<% if (!rtScope && tonight.rt_kode) { %> — <span class="badge text-bg-dark badge-status"><%= tonight.rt_kode %></span><% } %> — <%= tonight.grup || 'Tanpa Grup' %> · <%= tonight.pos || 'Pos 1' %></div>
+      <div class="small">Petugas: <%= tonight.petugas || 'Belum ditentukan' %></div>
+      <% if (tonight.keterangan) { %><div class="small text-muted"><%= tonight.keterangan %></div><% } %>
+    </div>
+  </div>
+<% }); } else { %>
+  <div class="alert alert-warning py-2 small mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Belum ada jadwal ronda untuk malam ini.<% if (isPengurus) { %> Gunakan <strong>Generate Otomatis</strong> atau buat grup ronda di bawah.<% } %></div>
+<% } %>
+
+<!-- 7 hari ke depan -->
+<div class="card mb-3"><div class="card-body">
+  <h6 class="fw-bold mb-3"><i class="bi bi-calendar-week me-1"></i>Jadwal 7 Hari ke Depan</h6>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Hari</th><th>Tanggal</th><% if (!rtScope) { %><th>RT</th><% } %><th>Grup</th><th>Petugas</th><th>Pos</th><th>Keterangan</th><% if (isPengurus) { %><th class="text-end">Aksi</th><% } %></tr></thead>
+      <tbody>
+        <% if (!jadwal.length) { %><tr><td colspan="<%= !rtScope ? 8 : 7 %>" class="text-muted text-center py-3">Belum ada jadwal. Tambahkan grup lalu tekan Generate Otomatis.</td></tr><% } %>
+        <% jadwal.forEach(j => { %>
+          <tr class="<%= j.tanggal === H.today() ? 'table-success' : '' %>">
+            <td class="fw-semibold small"><%= dayName(j.tanggal) %></td>
+            <td class="text-nowrap small"><%= H.fmtDate(j.tanggal) %></td>
+            <% if (!rtScope) { %><td><span class="badge text-bg-secondary badge-status"><%= j.rt_kode || '-' %></span></td><% } %>
+            <td class="small"><%= j.grup || '-' %></td>
+            <td class="small"><%= j.petugas || '-' %></td>
+            <td class="small"><%= j.pos || '-' %></td>
+            <td class="small text-muted"><%= j.keterangan || '' %></td>
+            <% if (isPengurus) { %>
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalJadwal"
+                  onclick='bukaJadwal(<%= JSON.stringify(j) %>)'><i class="bi bi-pencil"></i></button>
+              </td>
+            <% } %>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div></div>
+
+<% if (isPengurus) { %>
+<!-- CRUD Grup Ronda -->
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-people me-1"></i>Grup Ronda</h6>
+    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalGrupTambah"><i class="bi bi-plus-lg"></i> Tambah Grup</button>
+  </div>
+  <% if (!groups.length) { %><p class="text-muted small mb-0">Belum ada grup ronda. Buat grup berisi KK-KK yang ikut bergiliran.</p><% } %>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Nama Grup</th><% if (!rtScope) { %><th>RT</th><% } %><th>Anggota KK</th><th>Kepala Keluarga (calon petugas)</th><th>Keterangan</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        <% groups.forEach(g => { %>
+          <tr>
+            <td class="fw-semibold small"><%= g.nama %></td>
+            <% if (!rtScope) { %><td><span class="badge text-bg-secondary badge-status"><%= g.rt_kode || '-' %></span></td><% } %>
+            <td class="small">
+              <% if (!g.kk_list.length) { %><span class="text-muted">-</span><% } %>
+              <% g.kk_list.forEach(x => { %><span class="badge text-bg-light badge-status border"><%= x.blok %></span> <% }); %>
+            </td>
+            <td class="small text-muted"><%= g.petugas_count ? (g.petugas_count + ' kepala keluarga (dipakai sebagai petugas saat giliran)') : 'Belum ada kepala keluarga terdaftar' %></td>
+            <td class="small"><%= g.keterangan || '' %></td>
+            <td class="text-end text-nowrap">
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalGrupEdit"
+                onclick='bukaGrupEdit(<%= JSON.stringify(g) %>)'><i class="bi bi-pencil"></i></button>
+              <form method="post" action="/ronda/grup/hapus/<%= g.id %>" class="d-inline" onsubmit="return confirm('Hapus grup <%= g.nama %>?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div></div>
+<% } %>
+
+<!-- Buku Tamu & Laporan Keamanan -->
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold mb-3"><i class="bi bi-journal-text me-1"></i>Buku Tamu &amp; Laporan Keamanan</h6>
+      <div class="table-responsive" style="max-height:420px;overflow-y:auto">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Tanggal</th><% if (!rtScope) { %><th>RT</th><% } %><th>Jenis</th><th>Pelapor / Tamu</th><th>Isi</th><% if (isPengurus) { %><th></th><% } %></tr></thead>
+          <tbody>
+            <% if (!logs.length) { %><tr><td colspan="<%= !rtScope ? 6 : 5 %>" class="text-muted text-center py-3">Belum ada entri.</td></tr><% } %>
+            <% logs.forEach(l => { %>
+              <tr>
+                <td class="text-nowrap small"><%= H.fmtDate(l.tanggal) %><% if (l.waktu) { %><br><span class="text-muted" style="font-size:.75rem"><%= l.waktu %></span><% } %></td>
+                <% if (!rtScope) { %><td><span class="badge text-bg-secondary badge-status"><%= l.rt_kode || '-' %></span></td><% } %>
+                <td><span class="badge text-bg-<%= logBadge[l.jenis] || 'secondary' %> badge-status"><%= l.jenis %></span></td>
+                <td class="small"><%= l.nama_pelapor || '-' %><% if (l.tujuan) { %><br><span class="text-muted" style="font-size:.75rem">Tujuan: <%= l.tujuan %></span><% } %></td>
+                <td class="small" style="max-width:260px"><%= l.isi %></td>
+                <% if (isPengurus) { %>
+                  <td class="text-end">
+                    <form method="post" action="/ronda/log/hapus/<%= l.id %>" onsubmit="return confirm('Hapus entri ini?')">
+                      <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
+                    </form>
+                  </td>
+                <% } %>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-1"></i>Tambah Entri</h6>
+      <form method="post" action="/ronda/log/tambah">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Jenis</label>
+          <select name="jenis" class="form-select form-select-sm" required>
+            <option value="Buku Tamu">Buku Tamu</option>
+            <option value="Laporan Kejadian" selected>Laporan Kejadian</option>
+            <% if (isPengurus) { %><option value="Patroli">Patroli</option><% } %>
+          </select>
+          <% if (!isPengurus) { %><div class="form-text">Warga dapat mencatat kunjungan (Buku Tamu) atau melaporkan kejadian.</div><% } %>
+        </div>
+        <% if (!rtScope && isPengurus) { %>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">RT</label>
+          <select name="rt_id" class="form-select form-select-sm" required>
+            <option value="" disabled selected>— Pilih RT —</option>
+            <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+          </select>
+        </div>
+        <% } %>
+        <div class="row g-2 mb-2">
+          <div class="col-7"><label class="form-label small fw-semibold">Tanggal</label><input type="date" name="tanggal" class="form-control form-control-sm" value="<%= H.today() %>"></div>
+          <div class="col-5"><label class="form-label small fw-semibold">Waktu</label><input type="time" name="waktu" class="form-control form-control-sm"></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Nama Pelapor / Tamu</label>
+          <input type="text" name="nama_pelapor" class="form-control form-control-sm" value="<%= user.nama %>" <%= isPengurus ? '' : 'readonly' %>>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Tujuan Kunjungan (untuk Buku Tamu)</label>
+          <input type="text" name="tujuan" class="form-control form-control-sm" placeholder="mis. Bertemu Bpk. Budi Blok A-01">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Isi Catatan / Laporan <span class="text-danger">*</span></label>
+          <textarea name="isi" class="form-control form-control-sm" rows="3" required placeholder="Contoh: tamu datang pukul 20.15, verifikasi KTP di pos 1…"></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm"><i class="bi bi-save"></i> Simpan</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+
+<% if (isPengurus) { %>
+<!-- Modal edit jadwal -->
+<div class="modal fade" id="modalJadwal" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" id="formJadwal" action="">
+    <div class="modal-header py-2"><h6 class="modal-title">Edit Jadwal Ronda</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="small text-muted mb-2">Tanggal: <strong id="jd_tanggal"></strong> · Grup: <span id="jd_grup"></span></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Petugas</label><textarea name="petugas" id="jd_petugas" class="form-control" rows="2"></textarea></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Pos</label><input type="text" name="pos" id="jd_pos" class="form-control" placeholder="Pos 1"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Keterangan</label><input type="text" name="keterangan" id="jd_ket" class="form-control"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan</button></div>
+  </form></div>
+</div>
+
+<!-- Modal tambah grup -->
+<div class="modal fade" id="modalGrupTambah" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/ronda/grup/tambah">
+    <div class="modal-header py-2"><h6 class="modal-title">Tambah Grup Ronda</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small fw-semibold">Nama Grup <span class="text-danger">*</span></label>
+        <input type="text" name="nama" class="form-control" placeholder="mis. Grup A" required></div>
+      <% if (!rtScope) { %>
+      <div class="mb-2"><label class="form-label small fw-semibold">RT <span class="text-danger">*</span></label>
+        <select name="rt_id" class="form-select" required>
+          <option value="" disabled selected>— Pilih RT —</option>
+          <% rtList.forEach(r => { %><option value="<%= r.id %>"><%= r.kode %></option><% }); %>
+        </select></div>
+      <% } %>
+      <div class="mb-2"><label class="form-label small fw-semibold">Anggota KK</label>
+        <div class="border rounded p-2" style="max-height:180px;overflow-y:auto">
+          <% if (!kkAktif.length) { %><span class="text-muted small">Belum ada KK aktif.</span><% } %>
+          <% kkAktif.forEach(k => { %>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="kk_ids" value="<%= k.id %>" id="gt_<%= k.id %>">
+              <label class="form-check-label small" for="gt_<%= k.id %>">Blok <%= k.blok %> — <%= k.nomor_kk %></label></div>
+          <% }); %>
+        </div></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Keterangan</label><input type="text" name="keterangan" class="form-control"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan</button></div>
+  </form></div>
+</div>
+
+<!-- Modal edit grup -->
+<div class="modal fade" id="modalGrupEdit" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" id="formGrupEdit" action="">
+    <div class="modal-header py-2"><h6 class="modal-title">Edit Grup Ronda</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small fw-semibold">Nama Grup</label><input type="text" name="nama" id="ge_nama" class="form-control" required></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Anggota KK</label>
+        <div class="border rounded p-2" style="max-height:180px;overflow-y:auto" id="ge_kkbox"></div></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Keterangan</label><input type="text" name="keterangan" id="ge_ket" class="form-control"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan</button></div>
+  </form></div>
+</div>
+
+<script>
+function bukaJadwal(j) {
+  document.getElementById('formJadwal').action = '/ronda/jadwal/edit/' + j.id;
+  document.getElementById('jd_tanggal').textContent = j.tanggal;
+  document.getElementById('jd_grup').textContent = j.grup || '-';
+  document.getElementById('jd_petugas').value = j.petugas || '';
+  document.getElementById('jd_pos').value = j.pos || '';
+  document.getElementById('jd_ket').value = j.keterangan || '';
+}
+const KK_LIST = <%- H.scriptJson(kkAktif) %>;
+function bukaGrupEdit(g) {
+  document.getElementById('formGrupEdit').action = '/ronda/grup/edit/' + g.id;
+  document.getElementById('ge_nama').value = g.nama;
+  document.getElementById('ge_ket').value = g.keterangan || '';
+  const dipilih = String(g.kk_ids || '').split(',').map(s => s.trim());
+  document.getElementById('ge_kkbox').innerHTML = KK_LIST.map(k =>
+    '<div class="form-check"><input class="form-check-input" type="checkbox" name="kk_ids" value="' + k.id + '" id="ge_' + k.id + '"' +
+    (dipilih.includes(String(k.id)) ? ' checked' : '') + '>' +
+    '<label class="form-check-label small" for="ge_' + k.id + '">Blok ' + k.blok + ' — ' + k.nomor_kk + '</label></div>').join('');
+}
+</script>
+<% } %>
+<%- include('../partials/footer') %>

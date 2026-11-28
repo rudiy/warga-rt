@@ -1,0 +1,103 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 fw-bold">Beranda Pengurus <%= rtKode || '· Gabungan Semua RT' %></h5>
+  <button class="btn btn-sm btn-outline-secondary no-print" data-bs-toggle="modal" data-bs-target="#modalPass"><i class="bi bi-key"></i> Ganti Password</button>
+</div>
+
+<!-- Statistik -->
+<div class="row g-2 g-md-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center gap-3 py-3">
+    <i class="bi bi-people"></i><div><div class="stat-value"><%= stats.totalKK %></div><div class="stat-label">Total KK Aktif</div></div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center gap-3 py-3">
+    <i class="bi bi-person"></i><div><div class="stat-value"><%= stats.totalJiwa %></div><div class="stat-label">Total Jiwa</div></div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center gap-3 py-3">
+    <i class="bi bi-cash-coin"></i><div><div class="stat-value" style="font-size:1.1rem"><%= H.formatRp(stats.saldo) %></div><div class="stat-label">Saldo Kas</div></div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center gap-3 py-3">
+    <i class="bi bi-gender-male"></i><div><div class="stat-value"><%= stats.laki %> / <%= stats.perempuan %></div><div class="stat-label">Laki / Perempuan</div></div>
+  </div></div></div>
+</div>
+
+<!-- Tindak cepat untuk pengurus -->
+<div class="row g-2 g-md-3 mb-3">
+  <% if (user.role === 'admin' || user.role === 'bendahara') { %>
+  <div class="col-6 col-md-4"><a href="/iuran/verifikasi" class="card text-decoration-none"><div class="card-body py-3 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-hourglass_split text-warning me-2"></i>Setoran Menunggu</span><span class="badge text-bg-warning badge-status"><%= pendingSetoran %></span>
+  </div></a></div>
+  <% } %>
+  <% if (user.role === 'admin' || user.role === 'sekretaris') { %>
+  <div class="col-6 col-md-4"><a href="/surat" class="card text-decoration-none"><div class="card-body py-3 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-envelope-paper text-primary me-2"></i>Surat Diajukan</span><span class="badge text-bg-primary badge-status"><%= suratPending %></span>
+  </div></a></div>
+  <% } %>
+  <div class="col-6 col-md-4"><a href="/aduan" class="card text-decoration-none"><div class="card-body py-3 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-megaphone text-danger me-2"></i>Aduan Menunggu</span><span class="badge text-bg-danger badge-status"><%= aduanPending %></span>
+  </div></a></div>
+</div>
+
+<% if (tonight) { %>
+<div class="alert d-flex align-items-center gap-2" style="background:#ccfbf1;border:1px solid #14b8a6;color:#134e4a">
+  <i class="bi bi-moon-stars fs-4"></i>
+  <div><strong>Ronda Malam Ini — <%= tonight.grup || '-' %> (<%= tonight.pos || 'Pos 1' %>)</strong><br>
+  <span class="small">Petugas: <%= tonight.petugas || 'Belum ditentukan' %></span></div>
+</div>
+<% } %>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow me-1"></i>Arus Kas <%= new Date().getFullYear() %></h6>
+      <canvas id="kasChart" height="110"></canvas>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold mb-2"><i class="bi bi-calendar-event me-1"></i>Agenda Terdekat</h6>
+      <% if (!upcomingAgenda.length) { %><p class="text-muted small mb-0">Belum ada agenda.</p><% } %>
+      <% upcomingAgenda.forEach(a => { %>
+        <div class="border-start border-4 border-info ps-2 mb-3">
+          <div class="fw-semibold small"><%= a.judul %></div>
+          <div class="text-muted" style="font-size:.78rem"><i class="bi bi-calendar3"></i> <%= H.fmtDate(a.tanggal_acara) %> <%= a.jam ? '· ' + a.jam : '' %><% if (a.lokasi) { %> <i class="bi bi-geo-alt"></i> <%= a.lokasi %><% } %></div>
+        </div>
+      <% }); %>
+      <a href="/aduan" class="small">Lihat semua &rarr;</a>
+    </div></div>
+  </div>
+</div>
+
+<div class="card mt-3"><div class="card-body">
+  <h6 class="fw-bold mb-2"><i class="bi bi-megaphone me-1"></i>Pengumuman Terbaru</h6>
+  <% pengumuman.forEach(p => { %>
+    <div class="d-flex justify-content-between border-bottom py-2 small">
+      <span><span class="badge text-bg-<%= p.tipe === 'Agenda' ? 'info' : 'secondary' %> badge-status me-1"><%= p.tipe %></span><%= p.judul %></span>
+      <span class="text-muted"><%= H.fmtDateTime(p.created_at) %></span>
+    </div>
+  <% }); %>
+</div></div>
+
+<!-- Modal ganti password -->
+<div class="modal fade" id="modalPass" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="/password">
+    <div class="modal-header"><h6 class="modal-title">Ganti Password</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small">Password Lama</label><input type="password" name="password_lama" class="form-control" required></div>
+      <div class="mb-2"><label class="form-label small">Password Baru</label><input type="password" name="password_baru" class="form-control" required minlength="6"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary">Simpan</button></div>
+  </form></div>
+</div>
+
+<script>
+const data = <%- H.scriptJson(chart) %>;
+new Chart(document.getElementById('kasChart'), {
+  type: 'bar',
+  data: { labels: data.labels, datasets: [
+    { label: 'Pemasukan', data: data.masuk, backgroundColor: '#0d9488', borderRadius: 4 },
+    { label: 'Pengeluaran', data: data.keluar, backgroundColor: '#f59e0b', borderRadius: 4 }
+  ]},
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: v => (v / 1000) + 'rb' } } } }
+});
+</script>
+<%- include('../partials/footer') %>

@@ -1,0 +1,72 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <a href="/kas/laporan?tahun=<%= tahun %>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Kembali ke Laporan</a>
+  <button class="btn btn-sm btn-dark" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF</button>
+</div>
+
+<!-- Kop laporan -->
+<div class="text-center border-bottom pb-3 mb-3">
+  <h5 class="fw-bold mb-1">LAPORAN BUKU KAS UMUM</h5>
+  <div class="fw-semibold"><%= settings.nama_rt %> — <%= settings.nama_perumahan %></div>
+  <div class="small text-muted"><%= settings.kelurahan %>, <%= settings.kecamatan %>, <%= settings.kota %> <%= settings.provinsi %> <%= settings.kode_pos %></div>
+  <div class="small mt-1">Periode:
+    <%= bulan >= 1 && bulan <= 12 ? BULAN_ID[bulan - 1] + ' ' + tahun : 'Januari – Desember ' + tahun %>
+  </div>
+  <div class="small text-muted">Wilayah data: <%= rtKode || 'gabungan semua RT di lingkungan RW' %></div>
+</div>
+
+<div class="card"><div class="card-body p-0">
+  <div class="table-responsive">
+    <table class="table table-bordered table-sm mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="width:36px">No</th><th>Tanggal</th><th>Kategori</th><th>Keterangan</th>
+          <% if (!rtScope) { %><th>RT</th><% } %>
+          <th class="text-end">Masuk</th><th class="text-end">Keluar</th><th class="text-end">Saldo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="table-light"><td colspan="<%= rtScope ? 6 : 7 %>" class="small fw-bold text-end">Saldo awal periode</td>
+          <td class="text-end small fw-bold"><%= H.formatRp(runningSaldo - rows.reduce((a, r) => a + (r.tipe === 'masuk' ? r.jumlah : -r.jumlah), 0)) %></td></tr>
+        <% if (!rows.length) { %>
+          <tr><td colspan="<%= rtScope ? 7 : 8 %>" class="text-center text-muted py-3">Tidak ada transaksi pada periode ini.</td></tr>
+        <% } %>
+        <% rows.forEach((r, i) => { %>
+          <tr>
+            <td class="small"><%= i + 1 %></td>
+            <td class="small"><%= H.fmtDate(r.tanggal) %></td>
+            <td class="small"><%= r.kategori || '-' %></td>
+            <td class="small"><%= r.keterangan %></td>
+            <% if (!rtScope) { %><td class="small"><%= r.rt_kode || '-' %></td><% } %>
+            <td class="small text-end text-success"><%= r.tipe === 'masuk' ? H.formatRp(r.jumlah) : '' %></td>
+            <td class="small text-end text-danger"><%= r.tipe === 'keluar' ? H.formatRp(r.jumlah) : '' %></td>
+            <td class="small text-end fw-semibold"><%= H.formatRp(r.saldo) %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+      <tfoot>
+        <tr class="table-light">
+          <td colspan="<%= rtScope ? 4 : 5 %>" class="small fw-bold text-end">JUMLAH</td>
+          <td class="text-end small fw-bold text-success"><%= H.formatRp(rows.filter(r => r.tipe === 'masuk').reduce((a, r) => a + r.jumlah, 0)) %></td>
+          <td class="text-end small fw-bold text-danger"><%= H.formatRp(rows.filter(r => r.tipe === 'keluar').reduce((a, r) => a + r.jumlah, 0)) %></td>
+          <td class="text-end small fw-bold"><%= H.formatRp(runningSaldo) %></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div></div>
+
+<!-- Tanda tangan -->
+<div class="row mt-5 no-page-break" style="page-break-inside:avoid">
+  <div class="col-6 text-center">
+    <div class="small">Mengetahui,</div><div class="small">Ketua RT</div>
+    <div style="height:70px"></div>
+    <div class="fw-bold text-decoration-underline"><%= settings.ketua_nama %></div>
+  </div>
+  <div class="col-6 text-center">
+    <div class="small">Bekasi, <%= H.fmtDate(H.today()) %></div><div class="small">Bendahara</div>
+    <div style="height:70px"></div>
+    <div class="fw-bold text-decoration-underline"><%= settings.bendahara_nama %></div>
+  </div>
+</div>
+<%- include('../partials/footer') %>
