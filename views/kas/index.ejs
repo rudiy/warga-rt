@@ -67,11 +67,11 @@
         <% if (!rows.length) { %><tr><td colspan="<%= rtScope ? 7 : 8 %>" class="text-center text-muted py-4">Belum ada transaksi pada periode ini.</td></tr><% } %>
         <% rows.forEach(r => { %>
           <tr>
-            <td class="small"><%= H.fmtDate(r.tanggal) %></td>
+            <td class="small text-nowrap"><%= H.fmtDate(r.tanggal) %></td>
             <td><span class="badge text-bg-<%= r.tipe === 'masuk' ? 'success' : 'danger' %> badge-status"><%= r.tipe === 'masuk' ? 'Masuk' : 'Keluar' %></span></td>
             <td class="small"><%= r.kategori || '-' %></td>
             <td class="small"><%= r.keterangan %></td>
-            <td class="small text-end fw-semibold <%= r.tipe === 'masuk' ? 'text-success' : 'text-danger' %>"><%= r.tipe === 'masuk' ? '+' : '-' %><%= H.formatRp(r.jumlah) %></td>
+            <td class="small text-end fw-semibold text-nowrap <%= r.tipe === 'masuk' ? 'text-success' : 'text-danger' %>"><%= r.tipe === 'masuk' ? '+' : '-' %><%= H.formatRp(r.jumlah) %></td>
             <% if (!rtScope) { %><td><span class="badge text-bg-info badge-status"><%= r.rt_kode || '-' %></span></td><% } %>
             <td>
               <% if (r.bukti_url) { %>

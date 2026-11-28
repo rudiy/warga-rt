@@ -59,7 +59,8 @@ body { background: var(--rt-bg); font-family: system-ui, -apple-system, "Segoe U
 .cell-tunggak { background: #fee2e2 !important; color: #991b1b; }
 
 @media (max-width: 991.98px) {
-  .content { padding: .8rem .7rem; }
+  /* bottom bar melayang di atas konten -> sediakan ruang di bawah halaman */
+  .content { padding: .8rem .7rem calc(5rem + env(safe-area-inset-bottom)); }
   .btn { padding: .55rem .9rem; }
   .table-responsive { font-size: .85rem; }
 }
@@ -73,9 +74,10 @@ body { background: var(--rt-bg); font-family: system-ui, -apple-system, "Segoe U
 
 /* HP besar & tablet portrait */
 @media (max-width: 767.98px) {
-  .brand-title { font-size: .95rem; }
+  .brand-title { font-size: .95rem; white-space: nowrap; }
   .brand-icon { font-size: 1.2rem; }
   .topbar { padding: .5rem .75rem; }
+  .topbar .gap-2 { gap: .4rem !important; }
   .card-body { padding: .85rem; }
   .stat-card .stat-value { font-size: 1.05rem; }
   .stat-card .stat-label { font-size: .68rem; }

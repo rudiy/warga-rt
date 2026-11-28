@@ -113,7 +113,7 @@
             <td class="fw-semibold"><%= p.aset_nama || '(aset dihapus)' %></td>
             <% if (gabungan) { %><td class="d-none d-md-table-cell"><span class="badge text-bg-primary badge-status"><%= p.rt_kode || '-' %></span></td><% } %>
             <td><%= p.peminjam %><% if (p.catatan) { %><div class="text-muted" style="font-size:.72rem"><%= p.catatan %></div><% } %></td>
-            <td class="small"><%= H.fmtDate(p.tanggal_pinjam) %></td>
+            <td class="small text-nowrap"><%= H.fmtDate(p.tanggal_pinjam) %></td>
             <td class="small"><%= p.tanggal_kembali ? H.fmtDate(p.tanggal_kembali) : '-' %></td>
             <td>
               <span class="badge text-bg-<%= p.status === 'Dipinjam' ? 'warning' : 'success' %> badge-status"><%= p.status %></span>
