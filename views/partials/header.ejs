@@ -35,7 +35,7 @@
       <% } else if (rtKode) { %>
       <span class="badge text-bg-light"><%= rtKode %></span>
       <% } %>
-      <span class="badge rounded-pill text-bg-light"><i class="bi bi-person-circle me-1"></i><%= user.nama.split(' ')[0] %> · <%= {admin:'Ketua RT',bendahara:'Bendahara',sekretaris:'Sekretaris',warga:'Warga'}[user.role] %></span>
+      <span class="badge rounded-pill text-bg-light"><i class="bi bi-person-circle me-1"></i><%= user.nama.split(' ')[0] %> · <%= user.role === 'admin' && !user.rt_id ? 'Pengurus RW' : {admin:'Ketua RT',bendahara:'Bendahara',sekretaris:'Sekretaris',warga:'Warga'}[user.role] %></span>
       <form method="post" action="/logout" class="d-inline">
         <button class="btn btn-sm btn-outline-light" title="Keluar"><i class="bi bi-box-arrow-right"></i></button>
       </form>

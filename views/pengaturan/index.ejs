@@ -86,7 +86,7 @@
                   <% if (usr.id === user.id) { %><span class="badge text-bg-light border ms-1" style="font-size:.65rem">Anda</span><% } %>
                   <div class="text-muted" style="font-size:.72rem"><%= usr.username %></div>
                 </td>
-                <td><span class="badge text-bg-<%= roleWarna[usr.role] %> badge-status"><%= roleLabel[usr.role] %></span></td>
+                <td><span class="badge text-bg-<%= roleWarna[usr.role] %> badge-status"><%= usr.role === 'admin' && usr.rt_id == null ? 'Pengurus RW' : roleLabel[usr.role] %></span></td>
                 <% if (isRw) { %>
                   <td class="d-none d-md-table-cell">
                     <span class="badge text-bg-<%= usr.rt_id == null ? 'primary' : 'light' %> <%= usr.rt_id == null ? '' : 'border' %> badge-status">
@@ -201,7 +201,7 @@
         <div class="row g-2">
           <div class="col-6"><label class="form-label small fw-semibold">Role</label>
             <% if (diri) { %>
-              <div><span class="badge text-bg-light border mt-2"><%= roleLabel[usr.role] %></span></div>
+              <div><span class="badge text-bg-light border mt-2"><%= usr.role === 'admin' && usr.rt_id == null ? 'Pengurus RW' : roleLabel[usr.role] %></span></div>
               <div class="form-text">Role akun sendiri tidak dapat diubah.</div>
             <% } else { %>
               <select name="role" data-role class="form-select">
