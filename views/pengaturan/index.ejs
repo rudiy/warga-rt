@@ -21,6 +21,7 @@
       <div class="card-body py-2"><h6 class="fw-bold mb-0"><i class="bi bi-house-door me-1"></i>Profil Lingkungan</h6>
         <div class="text-muted" style="font-size:.75rem">Informasi umum RW, tampil di dokumen &amp; aplikasi.
           <% if (isRw) { %><a href="/rt-admin">Kelola daftar RT &amp; pengurusnya di sini.</a><% } %></div></div>
+      <% if (isRw) { %>
       <form method="post" action="/pengaturan/profil">
         <div class="card-body pt-2">
           <div class="row g-2">
@@ -58,6 +59,28 @@
           <button class="btn btn-primary btn-lg w-100"><i class="bi bi-check-lg"></i> Simpan Profil</button>
         </div>
       </form>
+      <% } else { %>
+      <div class="card-body pt-2">
+        <div class="row g-2 small">
+          <div class="col-6"><div class="text-muted">Nama RT/RW</div><div class="fw-semibold"><%= settings.nama_rt %></div></div>
+          <div class="col-6"><div class="text-muted">Perumahan</div><div class="fw-semibold"><%= settings.nama_perumahan || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Kelurahan</div><div class="fw-semibold"><%= settings.kelurahan || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Kecamatan</div><div class="fw-semibold"><%= settings.kecamatan || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Kota/Kabupaten</div><div class="fw-semibold"><%= settings.kota || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Provinsi</div><div class="fw-semibold"><%= settings.provinsi || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Kode Pos</div><div class="fw-semibold"><%= settings.kode_pos || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Telepon</div><div class="fw-semibold"><%= settings.telp || '-' %></div></div>
+        </div>
+        <hr class="my-3">
+        <h6 class="fw-bold small mb-2"><i class="bi bi-person-badge me-1"></i>Pengurus RW</h6>
+        <div class="row g-2 small">
+          <div class="col-4"><div class="text-muted">Ketua</div><div class="fw-semibold"><%= settings.ketua_nama || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Sekretaris</div><div class="fw-semibold"><%= settings.sekretaris_nama || '-' %></div></div>
+          <div class="col-4"><div class="text-muted">Bendahara</div><div class="fw-semibold"><%= settings.bendahara_nama || '-' %></div></div>
+        </div>
+        <div class="alert alert-light border small py-2 mb-0 mt-3"><i class="bi bi-lock me-1"></i> Profil lingkungan ini bersifat tingkat RW — hanya dapat diubah oleh pengurus RW.</div>
+      </div>
+      <% } %>
     </div>
   </div>
 
@@ -137,6 +160,7 @@
       <h6 class="fw-bold mb-0"><i class="bi bi-whatsapp text-success me-1"></i>Notifikasi WhatsApp (Fonnte)</h6>
       <span class="badge text-bg-<%= waOn ? 'success' : 'secondary' %> badge-status"><%= waOn ? 'AKTIF' : 'Nonaktif' %></span>
     </div>
+    <% if (isRw) { %>
     <div class="row g-3">
       <div class="col-lg-7">
         <form method="post" action="/pengaturan/wa">
@@ -170,6 +194,14 @@
         </div>
       </div>
     </div>
+    <% } else { %>
+    <div class="row g-2 align-items-center small">
+      <div class="col-6 col-md-4"><div class="text-muted">Status pengiriman</div><span class="fw-semibold"><%= waOn ? 'Aktif — pengingat, kuitansi & blast berjalan otomatis' : 'Nonaktif' %></span></div>
+      <div class="col-3 col-md-3"><div class="text-muted">Tanggal pengingat</div><div class="fw-semibold">Tgl <%= settings.wa_reminder_day || 25 %> tiap bulan</div></div>
+      <div class="col-3 col-md-3"><div class="text-muted">Token Fonnte</div><div class="fw-semibold"><%= settings.wa_token ? 'terpasang (disembunyikan)' : 'belum diisi' %></div></div>
+    </div>
+    <div class="alert alert-light border small py-2 mb-0 mt-2"><i class="bi bi-lock me-1"></i> Pengaturan &amp; tes kirim WhatsApp hanya untuk pengurus RW. Pengingat, kuitansi, dan blast untuk <strong><%= rtKode || 'RT Anda' %></strong> tetap terkirim lewat saluran global ini.</div>
+    <% } %>
 
     <hr class="my-3">
     <h6 class="fw-bold small mb-2"><i class="bi bi-clock-history me-1"></i>Log WhatsApp <span class="text-muted fw-normal">(25 terbaru)</span></h6>

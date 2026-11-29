@@ -88,8 +88,10 @@ exports.getIndex = (req, res) => {
   });
 };
 
-// POST /pengaturan/profil — update settings id=1 (profil tingkat RW)
+// POST /pengaturan/profil — update settings id=1 (profil tingkat RW, hanya pengurus RW)
 exports.postProfil = (req, res) => {
+  const u = req.session.user;
+  if (!isRwAdmin(u)) return denyRt(res, 'Profil lingkungan tingkat RW hanya dapat diubah oleh pengurus RW.');
   const f = (k) => String(req.body[k] || '').trim();
   db.prepare(`
     UPDATE settings SET nama_rt=?, nama_perumahan=?, kelurahan=?, kecamatan=?, kota=?, provinsi=?,
@@ -248,8 +250,10 @@ exports.postUserHapus = (req, res) => {
   return flashBack(res, 'User "' + usr.username + '" berhasil dihapus.', '/pengaturan');
 };
 
-// POST /pengaturan/wa — simpan konfigurasi notifikasi WhatsApp (Fonnte)
+// POST /pengaturan/wa — simpan konfigurasi notifikasi WhatsApp (Fonnte; global, hanya pengurus RW)
 exports.postWa = (req, res) => {
+  const u = req.session.user;
+  if (!isRwAdmin(u)) return denyRt(res, 'Pengaturan WhatsApp bersifat global — hanya dapat diubah oleh pengurus RW.');
   const enabled = req.body.wa_enabled ? 1 : 0;
   const token = String(req.body.wa_token || '').trim();
   const day = Math.min(28, Math.max(1, parseInt(req.body.wa_reminder_day, 10) || 25));
@@ -258,8 +262,10 @@ exports.postWa = (req, res) => {
   flashBack(res, enabled ? 'Notifikasi WhatsApp disimpan & AKTIF.' : 'Pengaturan WhatsApp disimpan (nonaktif).', '/pengaturan');
 };
 
-// POST /pengaturan/wa-test — kirim pesan tes ke nomor yang diinput
+// POST /pengaturan/wa-test — kirim pesan tes (hanya pengurus RW, memakai credit Fonnte)
 exports.postWaTest = (req, res) => {
+  const u = req.session.user;
+  if (!isRwAdmin(u)) return denyRt(res, 'Tes kirim WhatsApp hanya dapat dilakukan pengurus RW.');
   const nomor = String(req.body.test_nomor || '').trim();
   wa.kirimTes(nomor).then((r) => {
     flashBack(res, r.ok ? 'Pesan tes terkirim ke ' + nomor + '.' : 'Tes gagal: ' + r.detail, '/pengaturan');
