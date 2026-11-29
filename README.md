@@ -203,4 +203,15 @@ Aplikasi bisa dijual ke banyak RW; tiap RW = satu instance (folder + database + 
 - **Panel `/superadmin`**: atur tanggal berakhir langganan, tombol cepat **+1/+3/+6/+12 bulan**, catatan (nama pelanggan/no. invoice), statistik instance (RT/KK/warga/akun).
 - **Saat langganan habis**: semua pengguna RW/RT/warga otomatis diblokir di halaman "Masa Langganan Habis" (dengan kontak pengurus di profil settings); hanya superadmin yang masih bisa masuk untuk memperpanjang.
 - **Tanpa tanggal berakhir** = tanpa batas — pakai untuk instance pribadi Anda.
-- **Cara jual ke RW baru**: clone repo ke folder/domain baru → `npm install` → salin `.env` (ganti `SESSION_SECRET`, `DB_PATH`, `APP_URL`, `SUPERADMIN_*` milik Anda) → `pm2 start`. Database kosong ter-seed otomatis; profil & akun RW pelanggan dibuat dari halaman Pengaturan oleh superadmin saat serah terima.
+- **Cara jual ke RW baru**: satu pelanggan = satu instance (folder + database + port + subdomain sendiri). Gunakan skrip di bawah, lalu kelola masa aktif tiap pelanggan dari panel `/superadmin` masing-masing instance.
+
+## 🏘️ Menjual ke Banyak RW — Multi-Instance di Satu Server
+Satu pelanggan baru = satu perintah (jalankan dari dalam folder instance yang sudah ada di server):
+
+```
+bash scripts/buat-instance.sh rw-sejati 3002
+```
+
+Skrip membuat folder `warga-rw-sejati` di sampingnya, meng-clone kode terbaru (pull dulu di sumber!), membuat `.env` khusus (port, `SESSION_SECRET` & password superadmin acak baru, `APP_URL`, `SEED_DUMMY=0` sehingga **tanpa data demo**), menjalankan `npm install`, `pm2 start`, lalu mencetak langkah DNS, config nginx, certbot, cron backup, dan link panel langganan. Password superadmin dicetak di layar — catat, ganti setelah login pertama.
+
+Kelola pelanggan: buka `https://<kode>.<domain>/superadmin` → set tanggal berakhir + catatan (nama pelanggan/invoice). Saat habis, seluruh user instance itu otomatis terkunci; Anda tetap masuk untuk memperpanjang. Untuk instance utama Anda sendiri, biarkan "Hapus batas" (tanpa batas).

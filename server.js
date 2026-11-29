@@ -102,7 +102,8 @@ app.use((err, req, res, next) => {
 });
 
 // Auto-init database + seed saat pertama kali dijalankan
-seedIfEmpty();
+// (instance pelanggan baru: set SEED_DUMMY=0 di .env agar tanpa data demo)
+if (process.env.SEED_DUMMY !== '0') seedIfEmpty();
 require('./utils/superadmin').bootstrapSuperadmin();
 
 // Scheduler pengingat iuran WhatsApp otomatis (dicek tiap jam; anti-duplikat per periode via wa_log)
