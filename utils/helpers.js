@@ -54,16 +54,24 @@ function scopeRt(req) {
   return u.rt_id || null;
 }
 
-// Simpan file upload (foto bukti/nota) -> returns relative URL
+// Simpan file upload (foto bukti/nota) -> returns relative URL.
+// File disimpan per organisasi: /uploads/org-<id>/...
 const path = require('path');
 const fs = require('fs');
+function orgSegment() {
+  try {
+    const st = require('../config/db').als.getStore();
+    return 'org-' + (st && st.org ? Number(st.org.id) : 1);
+  } catch (e) { return 'org-1'; }
+}
 function saveUpload(file) {
   if (!file) return '';
-  const dir = path.join(__dirname, '..', 'public', 'uploads');
+  const sub = orgSegment();
+  const dir = path.join(__dirname, '..', 'public', 'uploads', sub);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   const name = Date.now() + '-' + Math.round(Math.random() * 1e6) + path.extname(file.originalname).toLowerCase();
   fs.writeFileSync(path.join(dir, name), file.buffer);
-  return '/uploads/' + name;
+  return '/uploads/' + sub + '/' + name;
 }
 
 // Bangkitkan CSV (dengan BOM agar Excel membaca UTF-8)
@@ -81,17 +89,4 @@ function scriptJson(data) {
   return s.replace(/[<>&]/g, (c) => ({ '<': '\\u003c', '>': '\\u003e', '&': '\\u0026' }[c]));
 }
 
-// Status langganan aplikasi (dibaca dari settings id=1):
-// { tanpaBatas, habis, sampai, sisaHari }
-function langgananStatus() {
-  const db = require('../config/db');
-  const s = db.prepare('SELECT langganan_sampai, langganan_catatan FROM settings WHERE id=1').get() || {};
-  const sampai = String(s.langganan_sampai || '').slice(0, 10);
-  if (!sampai) return { tanpaBatas: true, habis: false, sampai: '', sisaHari: null, catatan: s.langganan_catatan || '' };
-  const tgl = new Date(sampai + 'T23:59:59');
-  const habis = isNaN(tgl) ? false : Date.now() > tgl.getTime();
-  const sisaHari = habis ? 0 : Math.ceil((tgl.getTime() - Date.now()) / 86400000);
-  return { tanpaBatas: false, habis, sampai, sisaHari, catatan: s.langganan_catatan || '' };
-}
-
-module.exports = { formatRp, fmtDate, fmtDateTime, today, nomorSurat, saveUpload, toCsv, scriptJson, scopeRt, langgananStatus, BULAN_ID, BULAN_SINGKAT, HARI_ID };
+module.exports = { formatRp, fmtDate, fmtDateTime, today, nomorSurat, saveUpload, toCsv, scriptJson, scopeRt, BULAN_ID, BULAN_SINGKAT, HARI_ID };

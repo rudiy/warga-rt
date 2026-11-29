@@ -4,7 +4,12 @@ const { requireSuper } = require('../middleware/auth');
 
 router.use(requireSuper);
 router.get('/', c.getIndex);
-router.post('/simpan', c.postSimpan);
-router.post('/perpanjang', c.postPerpanjang);
+router.post('/org/tambah', c.postOrgTambah);
+router.post('/org/edit/:id', c.postOrgEdit);
+router.post('/org/perpanjang/:id', c.postOrgPerpanjang);
+router.post('/org/hapus-batas/:id', c.postOrgHapusBatas);
+router.post('/org/reset/:id', c.postOrgReset);
+router.post('/org/masuk/:id', c.postOrgMasuk);
+router.post('/org/keluar', c.postOrgKeluar);
 
 module.exports = router;

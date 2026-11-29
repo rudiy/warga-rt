@@ -1,80 +1,162 @@
 <%- include('../partials/header') %>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h5 class="mb-0 fw-bold"><i class="bi bi-credit-card-2-front me-1"></i>Panel Pemilik Aplikasi</h5>
-  <span class="badge text-bg-dark badge-status"><i class="bi bi-shield-lock me-1"></i>Super Admin</span>
+  <h5 class="mb-0 fw-bold"><i class="bi bi-people me-1"></i>Pelanggan &amp; Langganan</h5>
+  <div class="d-flex gap-2">
+    <span class="badge text-bg-dark badge-status"><i class="bi bi-shield-lock me-1"></i>Super Admin</span>
+    <% if (viewing) { %>
+      <form method="post" action="/superadmin/org/keluar">
+        <button class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-box-arrow-left me-1"></i>Keluar dari <%= viewing.nama %></button>
+      </form>
+    <% } %>
+  </div>
 </div>
 
-<div class="row g-3">
-  <div class="col-lg-7">
-    <div class="card">
-      <div class="card-body">
-        <h6 class="fw-bold small mb-3"><i class="bi bi-calendar-check me-1"></i>Masa Langganan</h6>
-        <% if (st.tanpaBatas) { %>
-          <div class="alert alert-success py-2"><i class="bi bi-infinity me-1"></i><strong>Tanpa batas</strong> — instance ini tidak dikunci waktu.</div>
-        <% } else if (st.habis) { %>
-          <div class="alert alert-danger py-2"><i class="bi bi-exclamation-octagon me-1"></i><strong>BERAKHIR</strong> per <%= H.fmtDate(st.sampai) %> — semua pengguna selain Anda diblokir.</div>
-        <% } else { %>
-          <div class="alert alert-info py-2"><i class="bi bi-check-circle me-1"></i>Aktif sampai <strong><%= H.fmtDate(st.sampai) %></strong> — sisa <strong><%= st.sisaHari %></strong> hari.</div>
-        <% } %>
+<% if (hasil) { %>
+<div class="alert alert-success py-2 small">
+  <i class="bi bi-check-circle me-1"></i><strong>Pelanggan <%= hasil.nama %></strong> siap. Bagikan akun admin RW ini (hanya tampil sekali):<br>
+  Buka alamat aplikasi Anda → login username <code><%= hasil.admin.username %></code> · password <code><%= hasil.admin.password %></code><br>
+  <span class="text-muted">Login tetap di alamat aplikasi yang sama (tidak perlu domain baru). Minta mereka segera mengganti password lewat halaman yang muncul otomatis.</span>
+</div>
+<% } %>
 
-        <div class="d-flex flex-wrap gap-2 mb-3">
-          <% [1,3,6,12].forEach(function (n) { %>
-            <form method="post" action="/superadmin/perpanjang">
-              <input type="hidden" name="bulan" value="<%= n %>">
-              <button class="btn btn-outline-primary btn-sm text-nowrap">+ <%= n %> bulan</button>
-            </form>
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Pelanggan</th><th class="d-none d-md-table-cell">Paket</th><th>Masa Aktif</th>
+            <th class="d-none d-lg-table-cell">Pemakaian</th><th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% daftar.forEach(function (o) { %>
+          <tr class="<%= o.habis ? 'table-danger' : (!o.aktif ? 'table-light text-muted' : '') %>">
+            <td>
+              <div class="fw-semibold"><%= o.nama %></div>
+              <div class="text-muted" style="font-size:.72rem">kode: <%= o.kode %> · <%= o.db === 'master' ? 'data bawaan' : 'orgs/' + o.db %></div>
+            </td>
+            <td class="d-none d-md-table-cell">
+              <% if (o.max_akun) { %><span class="badge bg-light text-dark border"><%= o.stats.akun %>/<%= o.max_akun %> akun</span><% } else { %><span class="badge bg-light text-dark border">akun bebas</span><% } %>
+            </td>
+            <td style="min-width:9rem">
+              <% if (!o.aktif) { %><span class="badge text-bg-secondary">Nonaktif</span>
+              <% } else if (o.tanpaBatas) { %><span class="badge text-bg-success"><i class="bi bi-infinity me-1"></i>Tanpa batas</span>
+              <% } else if (o.habis) { %><span class="badge text-bg-danger"><i class="bi bi-lock me-1"></i>Habis <%= H.fmtDate(o.langganan_sampai) %></span>
+              <% } else { %><span class="badge bg-primary-subtle text-primary-emphasis"><%= H.fmtDate(o.langganan_sampai) %></span><div class="text-muted" style="font-size:.7rem">sisa <%= o.sisa %> hari</div><% } %>
+              <% if (o.langganan_catatan) { %><div class="text-muted" style="font-size:.7rem"><%= o.langganan_catatan %></div><% } %>
+            </td>
+            <td class="d-none d-lg-table-cell text-muted" style="font-size:.72rem">
+              <%= o.stats.rt %> RT · <%= o.stats.kk %> KK · <%= o.stats.warga %> jiwa · <%= o.stats.akun %> akun
+            </td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="/superadmin/org/perpanjang/<%= o.id %>" class="d-inline">
+                <% [1,3,6,12].forEach(function (n) { %>
+                  <button class="btn btn-outline-primary btn-sm" name="bulan" value="<%= n %>" style="font-size:.72rem;padding:.1rem .4rem">+<%= n %></button>
+                <% }); %>
+              </form>
+              <button class="btn btn-outline-secondary btn-sm" style="font-size:.72rem;padding:.1rem .45rem" data-bs-toggle="modal" data-bs-target="#edit-<%= o.id %>"><i class="bi bi-pencil"></i></button>
+              <% if (o.viewing) { %>
+                <form method="post" action="/superadmin/org/keluar" class="d-inline"><button class="btn btn-danger btn-sm" style="font-size:.72rem;padding:.1rem .45rem">Keluar</button></form>
+              <% } else { %>
+                <form method="post" action="/superadmin/org/masuk/<%= o.id %>" class="d-inline"><button class="btn btn-dark btn-sm" style="font-size:.72rem;padding:.1rem .45rem"><i class="bi bi-box-arrow-in-right"></i></button></form>
+              <% } %>
+            </td>
+          </tr>
           <% }); %>
-        </div>
-
-        <form method="post" action="/superadmin/simpan">
-          <div class="row g-2 align-items-end">
-            <div class="col-6">
-              <label class="form-label small fw-semibold">Aktif Sampai Tanggal</label>
-              <input type="date" name="langganan_sampai" class="form-control" value="<%= st.sampai || '' %>">
-            </div>
-            <div class="col-6 d-flex gap-2">
-              <button class="btn btn-primary btn-sm text-nowrap flex-grow-1"><i class="bi bi-check-lg me-1"></i>Simpan</button>
-              <button class="btn btn-outline-secondary btn-sm text-nowrap" formaction="/superadmin/simpan" onclick="this.form.langganan_sampai.value=''">Hapus batas</button>
-            </div>
-          </div>
-          <div class="mt-2">
-            <label class="form-label small fw-semibold">Catatan (nama pelanggan / no. invoice)</label>
-            <input type="text" name="langganan_catatan" class="form-control form-control-sm" value="<%= st.catatan || '' %>" maxlength="300" placeholder="cth: RW 05 Perumahan Harapan — transfer BCA 1234">
-          </div>
-        </form>
-        <div class="form-text mt-2">Beri tanggal kosong (Hapus batas) untuk instance gratis/pribadi Anda sendiri. Saat tanggal terlewati, admin RW/RT &amp; warga tidak bisa membuka halaman mana pun kecuali logout — hanya Anda (superadmin) yang tetap masuk untuk memperpanjang.</div>
-      </div>
+        </tbody>
+      </table>
     </div>
-  </div>
-
-  <div class="col-lg-5">
-    <div class="card">
-      <div class="card-body">
-        <h6 class="fw-bold small mb-2"><i class="bi bi-buildings me-1"></i>Instance Ini</h6>
-        <div class="row g-2 small">
-          <div class="col-6"><div class="text-muted">RW</div><div class="fw-semibold"><%= settings.nama_rw || '-' %></div></div>
-          <div class="col-6"><div class="text-muted">Profil RT</div><div class="fw-semibold"><%= settings.nama_rt || '-' %></div></div>
-        </div>
-        <hr class="my-2">
-        <div class="row g-2 text-center">
-          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.rt %></div><div class="text-muted" style="font-size:.7rem">RT aktif</div></div></div>
-          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.kk %></div><div class="text-muted" style="font-size:.7rem">KK</div></div></div>
-          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.warga %></div><div class="text-muted" style="font-size:.7rem">warga</div></div></div>
-          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.users %></div><div class="text-muted" style="font-size:.7rem">akun</div></div></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card mt-3">
-      <div class="card-body">
-        <h6 class="fw-bold small mb-2"><i class="bi bi-info-circle me-1"></i>Catatan jual-beli</h6>
-        <ul class="small text-muted mb-0 ps-3">
-          <li>Menu ini <strong>tidak terlihat</strong> oleh admin RW/RT — mereka tidak bisa mengubah atau memperpanjang langganan sendiri.</li>
-          <li>Untuk pelanggan baru: deploy salinan aplikasi + database kosong, lalu set <code>SUPERADMIN_USERNAME</code>/<code>SUPERADMIN_PASSWORD</code> di .env milik Anda pada instance itu.</li>
-          <li>Belum ada pembayaran otomatis — perpanjang manual tiap pelanggan transfer.</li>
-        </ul>
-      </div>
-    </div>
+    <div class="form-text mt-2">Tombol <strong>+1/+3/+6/+12</strong> memperpanjang masa aktif; <strong>masuk</strong> membuka aplikasi sebagai pelanggan itu untuk mendiagnosa masalah mereka (data tetap terpisah, keluar lewat tombol merah).</div>
   </div>
 </div>
+
+<div class="card">
+  <div class="card-body">
+    <h6 class="fw-bold small mb-2"><i class="bi bi-plus-circle me-1"></i>Pelanggan Baru</h6>
+    <div class="text-muted small mb-3">Isi form, simpan, lalu berikan username &amp; password admin RW ke pelanggan. Basis data mereka dibuat terpisah otomatis — tidak perlu setup server, DNS, atau nginx baru.</div>
+    <form method="post" action="/superadmin/org/tambah">
+      <div class="row g-2">
+        <div class="col-md-5">
+          <label class="form-label small fw-semibold">Nama Lingkungan *</label>
+          <input type="text" name="nama" class="form-control form-control-sm" required placeholder="RW 05 Perumahan Harapan Jaya">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Kode (untuk login) *</label>
+          <input type="text" name="kode" class="form-control form-control-sm" required placeholder="harapanjaya">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Batas Akun</label>
+          <input type="number" name="max_akun" min="1" class="form-control form-control-sm" placeholder="kosong = bebas">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Aktif Sampai</label>
+          <input type="date" name="langganan_sampai" class="form-control form-control-sm" value="<%= today %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Catatan (nama penanggung jawab / invoice)</label>
+          <input type="text" name="catatan" class="form-control form-control-sm" maxlength="300" placeholder="Pak Ade — transfer BCA 1234">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">RT Pertama</label>
+          <input type="text" name="rt_awal" class="form-control form-control-sm" value="RT 01">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Nama Admin RW</label>
+          <input type="text" name="admin_nama" class="form-control form-control-sm" placeholder="kosong = nama lingkungan">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Username Admin *</label>
+          <input type="text" name="admin_username" class="form-control form-control-sm" placeholder="kosong = kode-admin">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Password Admin</label>
+          <input type="text" name="admin_password" class="form-control form-control-sm" placeholder="kosong = admin123 (wajib diganti)">
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <button class="btn btn-primary btn-sm text-nowrap flex-grow-1"><i class="bi bi-check-lg me-1"></i>Buat Pelanggan</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% daftar.forEach(function (o) { %>
+<div class="modal fade" id="edit-<%= o.id %>" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="/superadmin/org/edit/<%= o.id %>" class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title">Ubah <%= o.nama %></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-7"><label class="form-label small fw-semibold">Nama</label><input type="text" name="nama" class="form-control form-control-sm" value="<%= o.nama %>"></div>
+          <div class="col-5"><label class="form-label small fw-semibold">Kode</label><input type="text" name="kode" class="form-control form-control-sm" value="<%= o.kode %>"></div>
+          <div class="col-4"><label class="form-label small fw-semibold">Batas Akun</label><input type="number" name="max_akun" min="1" class="form-control form-control-sm" value="<%= o.max_akun || '' %>" placeholder="bebas"></div>
+          <div class="col-4"><label class="form-label small fw-semibold">Aktif Sampai</label><input type="date" name="langganan_sampai" class="form-control form-control-sm" value="<%= (o.langganan_sampai || '').slice(0,10) %>"></div>
+          <div class="col-4"><label class="form-label small fw-semibold">Status</label>
+            <select name="aktif" class="form-select form-select-sm"><option value="1" <%= o.aktif ? 'selected' : '' %>>Aktif</option><option value="0" <%= !o.aktif ? 'selected' : '' %>>Nonaktif</option></select>
+          </div>
+          <div class="col-12"><label class="form-label small fw-semibold">Catatan</label><input type="text" name="catatan" class="form-control form-control-sm" maxlength="300" value="<%= o.langganan_catatan || '' %>"></div>
+          <div class="col-12">
+            <a class="small" data-bs-toggle="collapse" href="#rst<%= o.id %>">Reset password admin pelanggan ini…</a>
+            <div class="collapse" id="rst<%= o.id %>">
+              <form method="post" action="/superadmin/org/reset/<%= o.id %>" class="d-flex gap-2 mt-2">
+                <input type="text" name="password" class="form-control form-control-sm" placeholder="password baru (min 6)">
+                <button class="btn btn-outline-danger btn-sm text-nowrap">Reset</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="form-text mt-2">Isi tanggal kosong untuk langganan tanpa batas. Batas akun hanya membatasi pembuatan akun baru oleh pengurus (menu Pengaturan &amp; registrasi warga).</div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+        <button class="btn btn-sm btn-primary">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+<% }); %>
 <%- include('../partials/footer') %>

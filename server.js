@@ -36,6 +36,22 @@ app.use(session({
 app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Konteks multi-tenant: setiap request diarahkan ke database organisasi milik
+// user yang login (superadmin bisa "masuk sebagai" pelanggan via session.org_view).
+const tenant = require('./utils/tenant');
+app.use((req, res, next) => {
+  const u = req.session && req.session.user;
+  let orgId = null;
+  if (u) orgId = (u.org_id == null ? 1 : Number(u.org_id)) || 1;
+  if (u && u.is_super && req.session.org_view) orgId = Number(req.session.org_view) || orgId;
+  const org = orgId ? tenant.orgById(orgId) : null;
+  const active = org ? tenant.dbForOrg(org.id) : db.master;
+  res.locals.org = org || null;      // pelanggan yang sedang aktif
+  res.locals.orgView = !!(u && u.is_super && req.session.org_view && org); // superadmin sedang melihat sebagai pelanggan
+  req.orgId = org ? Number(org.id) : null;
+  db.als.run({ db: active, org: org || null }, () => next());
+});
+
 // Local: flash message sederhana via cookie
 app.use((req, res, next) => {
   const m = /(?:^|;\s*)rt_flash=([^;]+)/.exec(req.headers.cookie || '');
@@ -107,9 +123,16 @@ if (process.env.SEED_DUMMY !== '0') seedIfEmpty();
 require('./utils/superadmin').bootstrapSuperadmin();
 
 // Scheduler pengingat iuran WhatsApp otomatis (dicek tiap jam; anti-duplikat per periode via wa_log)
+// Dijalankan per organisasi aktif yang masa langganannya masih berlaku.
 const wa = require('./utils/wa');
 async function tickWa() {
-  try { await wa.cekOtomatis(); } catch (e) { console.error('Scheduler WA:', e.message); }
+  for (const o of tenant.orgList(true)) {
+    try {
+      const st = tenant.langgananStatus(o.id);
+      if (!st.aktif) continue;
+      await db.als.run({ db: tenant.dbForOrg(o.id), org: o }, () => wa.cekOtomatis());
+    } catch (e) { console.error('Scheduler WA (' + o.kode + '):', e.message); }
+  }
 }
 setInterval(tickWa, 60 * 60 * 1000);
 setTimeout(tickWa, 30 * 1000); // cek sekali tak lama setelah start

@@ -1,5 +1,6 @@
-const db = require('../config/db');
 const H = require('../utils/helpers');
+const tenant = require('../utils/tenant');
+const master = tenant.master;
 
 function flashBack(res, msg, to) {
   res.setHeader('Set-Cookie', 'rt_flash=' + encodeURIComponent(msg) + '; Path=/');
@@ -15,41 +16,145 @@ function tambahBulan(dariIso, n) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-// GET /superadmin — panel langganan & info instancia
+function parseTanggal(v) {
+  const t = String(v || '').trim().slice(0, 10);
+  if (!t) return '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : null;
+}
+
+// Statistik pemakaian satu organisasi (DB-nya sendiri)
+function statsOrg(orgId) {
+  const d = tenant.dbForOrg(orgId);
+  if (!d) return null;
+  const c = (sql) => { try { return d.prepare(sql).get().c; } catch (e) { return 0; } };
+  return {
+    rt: c("SELECT COUNT(*) c FROM rt WHERE aktif=1"),
+    kk: c('SELECT COUNT(*) c FROM kk'),
+    warga: c('SELECT COUNT(*) c FROM warga'),
+    akun: tenant.akunCount(orgId),
+  };
+}
+
+// GET /superadmin — daftar pelanggan + form tambah
 exports.getIndex = (req, res) => {
-  const settings = db.prepare('SELECT * FROM settings WHERE id=1').get() || {};
-  const jumlah = (t) => db.prepare(`SELECT COUNT(*) AS c FROM ${t}`).get().c;
-  res.render('superadmin/index', {
-    title: 'Panel Pemilik Aplikasi',
-    settings,
-    st: H.langgananStatus(),
-    stats: {
-      rt: db.prepare('SELECT COUNT(*) AS c FROM rt WHERE aktif=1').get().c,
-      kk: jumlah('kk'),
-      warga: jumlah('warga'),
-      users: db.prepare("SELECT COUNT(*) AS c FROM users WHERE aktif=1").get().c,
-    },
+  const daftar = tenant.orgList(false).map((o) => {
+    const st = tenant.langgananStatus(o.id);
+    return Object.assign({}, o, {
+      stats: statsOrg(o.id),
+      habis: !st.aktif,
+      tanpaBatas: st.tanpaBatas,
+      sisa: st.sisa,
+      viewing: Number(req.session.org_view || 0) === Number(o.id),
+    });
   });
+  res.render('superadmin/index', {
+    title: 'Pelanggan & Langganan',
+    daftar,
+    today: H.today(),
+    viewing: req.session.org_view ? tenant.orgById(req.session.org_view) : null,
+    hasil: req.session.org_hasil || null,
+  });
+  delete req.session.org_hasil;
 };
 
-// POST /superadmin/simpan — tetapkan tanggal berakhir (kosong = tanpa batas) + catatan
-exports.postSimpan = (req, res) => {
-  let tanggal = String(req.body.langganan_sampai || '').trim();
-  if (tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) {
-    return flashBack(res, 'Format tanggal tidak valid (YYYY-MM-DD).', '/superadmin');
+// POST /superadmin/org/tambah — buat pelanggan baru (DB sendiri + akun admin RW)
+exports.postOrgTambah = (req, res) => {
+  const r = tenant.createOrg({
+    nama: req.body.nama,
+    kode: req.body.kode,
+    max_akun: req.body.max_akun,
+    langganan_sampai: req.body.langganan_sampai,
+    catatan: req.body.catatan,
+    admin_nama: req.body.admin_nama,
+    admin_username: req.body.admin_username,
+    admin_password: req.body.admin_password,
+    rt_awal: req.body.rt_awal,
+  });
+  if (r.error) return flashBack(res, r.error, '/superadmin');
+  req.session.org_hasil = { nama: r.org.nama, kode: r.org.kode, admin: r.admin };
+  return flashBack(res, 'Pelanggan "' + r.org.nama + '" dibuat. kredensial admin ada di panel.', '/superadmin');
+};
+
+// POST /superadmin/org/edit/:id — ubah nama/kode/batas akun/catatan/aktif
+exports.postOrgEdit = (req, res) => {
+  const o = tenant.orgById(req.params.id);
+  if (!o) return flashBack(res, 'Pelanggan tidak ditemukan.', '/superadmin');
+  const nama = String(req.body.nama || '').trim() || o.nama;
+  const kode = tenant.slug(req.body.kode || o.kode, o.kode);
+  if (master.prepare('SELECT id FROM organisasi WHERE kode=? AND id<>?').get(kode, o.id)) {
+    return flashBack(res, 'Kode "' + kode + '" sudah dipakai pelanggan lain.', '/superadmin');
   }
-  const catatan = String(req.body.langganan_catatan || '').trim().slice(0, 300);
-  db.prepare('UPDATE settings SET langganan_sampai = ?, langganan_catatan = ? WHERE id=1').run(tanggal || null, catatan);
-  return flashBack(res, tanggal ? `Langganan aktif sampai ${H.fmtDate(tanggal)}.` : 'Batas langganan dihapus — akses tanpa batas.', '/superadmin');
+  // Field yang tidak dikirim = pertahankan nilai lama
+  const maxRaw = req.body.max_akun === undefined ? String(o.max_akun == null ? '' : o.max_akun) : String(req.body.max_akun).trim();
+  const maxAkun = maxRaw === '' ? null : Math.max(1, parseInt(maxRaw, 10) || 0) || null;
+  const sampai = parseTanggal(req.body.langganan_sampai === undefined ? o.langganan_sampai : req.body.langganan_sampai);
+  if (sampai === null) return flashBack(res, 'Format tanggal langganan tidak valid.', '/superadmin');
+  const n = tenant.akunCount(o.id);
+  if (maxAkun != null && n > maxAkun) {
+    return flashBack(res, 'Batas ' + maxAkun + ' akun lebih kecil dari ' + n + ' akun yang sudah ada.', '/superadmin');
+  }
+  // <select> mengirim "0"/"1" sebagai string — "0" harus dianggap nonaktif
+  const aktifVal = req.body.aktif === undefined ? o.aktif : (String(req.body.aktif) === '0' || req.body.aktif === '' ? 0 : 1);
+  const catatan = req.body.catatan === undefined ? (o.langganan_catatan || '') : String(req.body.catatan).trim().slice(0, 300);
+  master.prepare('UPDATE organisasi SET nama=?, kode=?, max_akun=?, langganan_sampai=?, langganan_catatan=?, aktif=? WHERE id=?')
+    .run(nama, kode, maxAkun, sampai || null, catatan, aktifVal, o.id);
+  return flashBack(res, 'Data pelanggan "' + nama + '" diperbarui.', '/superadmin');
 };
 
-// POST /superadmin/perpanjang — perpanjang N bulan dari tanggal berakhir saat ini
-exports.postPerpanjang = (req, res) => {
-  const n = parseInt(req.body.bulan, 10);
-  if (![1, 3, 6, 12].includes(n)) return flashBack(res, 'Perpanjangan tidak dikenal.', '/superadmin');
-  const st = H.langgananStatus();
-  const basis = st.tanpaBatas || !st.sampai || st.sampai < H.today() ? H.today() : st.sampai;
-  const baru = tambahBulan(basis, n);
-  db.prepare('UPDATE settings SET langganan_sampai = ? WHERE id=1').run(baru);
-  return flashBack(res, `Masa aktif diperpanjang ${n} bulan — sekarang sampai ${H.fmtDate(baru)}.`, '/superadmin');
+// POST /superadmin/org/perpanjang/:id — +1/+3/+6/+12 bulan atau tanggal manual
+exports.postOrgPerpanjang = (req, res) => {
+  const o = tenant.orgById(req.params.id);
+  if (!o) return flashBack(res, 'Pelanggan tidak ditemukan.', '/superadmin');
+  let baru;
+  const manual = parseTanggal(req.body.langganan_sampai);
+  if (manual === null) return flashBack(res, 'Format tanggal tidak valid.', '/superadmin');
+  if (manual) {
+    baru = manual;
+  } else {
+    const n = parseInt(req.body.bulan, 10);
+    if (![1, 3, 6, 12].includes(n)) return flashBack(res, 'Perpanjangan tidak dikenal.', '/superadmin');
+    const st = tenant.langgananStatus(o.id);
+    const basis = st.tanpaBatas || !st.sampai || st.sampai < H.today() ? H.today() : st.sampai;
+    baru = tambahBulan(basis, n);
+  }
+  master.prepare('UPDATE organisasi SET langganan_sampai=? WHERE id=?').run(baru, o.id);
+  return flashBack(res, o.nama + ': masa aktif sampai ' + H.fmtDate(baru) + '.', '/superadmin');
+};
+
+// POST /superadmin/org/hapus-batas/:id — akses tanpa batas
+exports.postOrgHapusBatas = (req, res) => {
+  const o = tenant.orgById(req.params.id);
+  if (!o) return flashBack(res, 'Pelanggan tidak ditemukan.', '/superadmin');
+  master.prepare('UPDATE organisasi SET langganan_sampai=NULL WHERE id=?').run(o.id);
+  return flashBack(res, o.nama + ': langganan tanpa batas waktu.', '/superadmin');
+};
+
+// POST /superadmin/org/reset/:id — reset password admin utama pelanggan
+exports.postOrgReset = (req, res) => {
+  const o = tenant.orgById(req.params.id);
+  if (!o) return flashBack(res, 'Pelanggan tidak ditemukan.', '/superadmin');
+  const bcrypt = require('bcryptjs');
+  const pass = String(req.body.password || '').trim();
+  if (pass.length < 6) return flashBack(res, 'Password minimal 6 karakter.', '/superadmin');
+  const d = tenant.dbForOrg(o.id);
+  const admin = d.prepare("SELECT id, username FROM users WHERE role='admin' AND rt_id IS NULL AND COALESCE(is_super,0)=0 ORDER BY id LIMIT 1").get();
+  if (!admin) return flashBack(res, 'Akun admin RW untuk pelanggan ini tidak ditemukan.', '/superadmin');
+  d.prepare('UPDATE users SET password_hash=?, aktif=1 WHERE id=?').run(bcrypt.hashSync(pass, 10), admin.id);
+  return flashBack(res, 'Password akun "' + admin.username + '" berhasil direset.', '/superadmin');
+};
+
+// POST /superadmin/org/masuk/:id — lihat & kelola sebagai pelanggan (impersonate)
+exports.postOrgMasuk = (req, res) => {
+  const o = tenant.orgById(req.params.id);
+  if (!o) return flashBack(res, 'Pelanggan tidak ditemukan.', '/superadmin');
+  req.session.org_view = Number(o.id);
+  req.session.save();
+  return flashBack(res, 'Anda sedang masuk sebagai ' + o.nama + '.', '/dashboard');
+};
+
+// POST /superadmin/org/keluar — kembali ke lingkungan pemilik aplikasi
+exports.postOrgKeluar = (req, res) => {
+  delete req.session.org_view;
+  req.session.save();
+  return flashBack(res, 'Keluar dari mode pelanggan.', '/superadmin');
 };

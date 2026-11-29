@@ -38,16 +38,22 @@ function requireSuper(req, res, next) {
   return res.render('error', { title: 'Akses Ditolak', message: 'Halaman ini hanya dapat dibuka oleh pemilik aplikasi (super admin).' });
 }
 
-// Semua halaman diblokir bila masa langganan habis (superadmin & logout tetap boleh)
+// Semua halaman diblokir bila masa langganan pelanggan habis (superadmin & logout tetap boleh)
 function cekLangganan(req, res, next) {
   const u = req.session && req.session.user;
   if (!u || u.is_super || req.path === '/logout') return next();
-  const st = H.langgananStatus();
-  if (st.habis) {
+  const tenant = require('../utils/tenant');
+  const orgId = u.org_id == null ? 1 : Number(u.org_id);
+  const st = tenant.langgananStatus(orgId);
+  if (!st.aktif) {
     const db = require('../config/db');
     const s = db.prepare('SELECT nama_rw, nama_rt, telp, email FROM settings WHERE id=1').get() || {};
     res.status(403);
-    return res.render('langganan/habis', { title: 'Langganan Berakhir', langganan: st, org: s });
+    return res.render('langganan/habis', {
+      title: 'Langganan Berakhir',
+      langganan: { habis: true, nonaktif: !!st.nonaktif, sampai: st.sampai, sisa: st.sisa, catatan: st.org && st.org.langganan_catatan },
+      org: Object.assign({}, s, { nama: st.org && st.org.nama }),
+    });
   }
   next();
 }

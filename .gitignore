@@ -3,6 +3,7 @@ node_modules/
 data.sqlite
 data.sqlite-shm
 data.sqlite-wal
+orgs/
 backup/
 public/uploads/*
 !public/uploads/.gitkeep

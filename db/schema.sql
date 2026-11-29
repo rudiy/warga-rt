@@ -3,6 +3,20 @@
 -- Auto-executed saat aplikasi pertama kali dijalankan.
 -- ============================================================
 
+-- Pelanggan / organisasi RW (hanya berarti di database MASTER; tiap
+-- database organisasi hanya memakai baris id=1 miliknya sendiri)
+CREATE TABLE IF NOT EXISTS organisasi (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama TEXT NOT NULL,                     -- mis. 'RW 05 Harapan Rudijaya'
+  kode TEXT UNIQUE NOT NULL,              -- slug utk tautan daftar, mis. 'rw05'
+  db TEXT NOT NULL DEFAULT 'master',      -- 'master' atau nama file db organisasi
+  max_akun INTEGER,                       -- NULL = tanpa batas
+  langganan_sampai TEXT,                  -- 'YYYY-MM-DD'; NULL = tanpa batas
+  langganan_catatan TEXT DEFAULT '',
+  aktif INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
 -- Pengaturan profil RW (baris tunggal; identitas RT ada di tabel rt)
 CREATE TABLE IF NOT EXISTS settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -46,6 +60,7 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL CHECK (role IN ('admin','bendahara','sekretaris','warga')),
   rt_id INTEGER REFERENCES rt(id),      -- NULL pada role admin = pengurus tingkat RW (lihat semua RT)
   kk_id INTEGER,                        -- untuk role warga: KK miliknya
+  is_super INTEGER NOT NULL DEFAULT 0,  -- 1 = pemilik aplikasi (superadmin, lintas organisasi)
   phone TEXT,
   aktif INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))

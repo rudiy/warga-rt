@@ -17,9 +17,10 @@ Aplikasi web Full-Stack **Sistem Informasi Manajemen Warga & Kas RT** — modern
 ```
 sistem-rt-digital/
 ├── server.js              # Entry point Express
-├── config/db.js           # Koneksi SQLite + auto-migration schema.sql
+├── config/db.js           # SQLite master + router multi-tenant (proxy per request)
+├── utils/tenant.js        # Organisasi/pelanggan: buat DB, cari user, batas akun, langganan
 ├── db/
-│   ├── schema.sql         # Skema seluruh tabel (auto-run)
+│   ├── schema.sql         # Skema seluruh tabel (auto-run, termasuk tabel `organisasi`)
 │   └── seed.js            # Data dummy (admin, bendahara, sekretaris, 5 KK, transaksi)
 ├── middleware/auth.js     # RequireAuth + Role-Based Access Control
 ├── utils/helpers.js       # formatRp, tanggal, nomor surat, upload, CSV
@@ -57,7 +58,7 @@ sistem-rt-digital/
 4. Buka browser: **http://localhost:3000**
 
 > Variabel konfigurasi diletakkan di file **`.env`** di folder proyek (lihat `.env.example`): `PORT` (default 3000), `DB_PATH`, `SESSION_SECRET`, dan `APP_URL` (alamat publik aplikasi, dipakai untuk tautan kuitansi di pesan WhatsApp — contoh `https://warga.harapanrudijaya.my.id`). Nilai environment asli selalu menang atas `.env`.
-> **Update dari versi lama:** jalankan `npm install` (menambah dependensi `xlsx` untuk impor Excel) lalu `pm2 restart` — migrasi kolom & tabel WhatsApp berjalan otomatis saat boot.
+> **Update dari versi lama:** jalankan `npm install` lalu `pm2 restart` — tabel `organisasi` dibuat otomatis dan **seluruh data lama menjadi pelanggan id=1** (tanpa pemindahan data). Kolom & tabel WhatsApp ikut dimigrasi saat boot.
 > Seed ulang manual (jika database kosong): `npm run seed`.
 
 ## Akun Demo
@@ -163,7 +164,7 @@ Aplikasi dirancang untuk **satu RW dengan banyak RT** (mis. RW 03 dengan RT 05 &
 
 ## Catatan Produksi
 - Ganti `SESSION_SECRET` via environment variable.
-- Folder `public/uploads` berisi data pengguna — backup bersama `data.sqlite`.
+- Folder `public/uploads` dan `orgs/` berisi data pelanggan — backup bersama `data.sqlite`.
 - Untuk MySQL, ganti `config/db.js` dengan `mysql2` — skema tabel dapat dialihbahasakan 1:1.
 
 ## 🔐 Keamanan
@@ -172,7 +173,7 @@ Aplikasi dirancang untuk **satu RW dengan banyak RT** (mis. RW 03 dengan RT 05 &
 - **Halaman error ramah**: 404 & 500 tidak lagi menampilkan detail teknis; error hanya tercatat di log server (`pm2 logs warga-rt`).
 
 ## 💾 Backup Database Otomatis
-Skrip `scripts/backup.js` menyalin database secara aman (API backup SQLite, tidak bisa korup walau ada transaksi berjalan) ke folder `backup/`, menyimpan **14 backup terakhir**.
+Skrip `scripts/backup.js` menyalin database secara aman (API backup SQLite, tidak bisa korup walau ada transaksi berjalan) ke folder `backup/` — **master + seluruh basis data pelanggan** (`orgs/*.sqlite`), menyimpan **14 backup terakhir per basis data**.
 
 ```
 npm run backup
@@ -195,23 +196,20 @@ Login & token WhatsApp berjalan polos tanpa HTTPS. Dua cara termudah:
 
 Aplikasi sudah menghormati header `X-Forwarded-Proto` (`trust proxy` aktif).
 
-## 💵 Menjual Aplikasi — Langganan Bulanan
-Aplikasi bisa dijual ke banyak RW; tiap RW = satu instance (folder + database + domain/subdomain sendiri). Pembayaran ditangani manual (transfer), aktivasi dari panel **Super Admin**.
+## 💵 Menjual Aplikasi — Multi-Tenant (satu aplikasi, banyak RW)
+Aplikasi ini kini melayani **banyak pelanggan RW dari satu installasi**. Setiap RW = satu *organisasi* dengan **basis data sendiri** (`orgs/org-<id>.sqlite`), jadi data mereka benar-benar terpisah; satu domain, satu PM2 process, satu `pm2 restart`.
 
-- **Peran Super Admin** = pemilik aplikasi (Anda). Bedanya dengan pengurus RW: hanya superadmin yang melihat menu **Langganan** dan dapat mengatur masa aktif. Admin RW/RT **tidak** melihat menu itu dan tidak bisa mengubahnya dari mana pun.
-- **Bootstrap**: saat aplikasi menyala, akun dengan username `SUPERADMIN_USERNAME` (default `superadmin`) otomatis dipromosikan jadi superadmin. Bila akunnya belum ada dan `SUPERADMIN_PASSWORD` diisi di `.env`, akun dibuat otomatis.
-- **Panel `/superadmin`**: atur tanggal berakhir langganan, tombol cepat **+1/+3/+6/+12 bulan**, catatan (nama pelanggan/no. invoice), statistik instance (RT/KK/warga/akun).
-- **Saat langganan habis**: semua pengguna RW/RT/warga otomatis diblokir di halaman "Masa Langganan Habis" (dengan kontak pengurus di profil settings); hanya superadmin yang masih bisa masuk untuk memperpanjang.
-- **Tanpa tanggal berakhir** = tanpa batas — pakai untuk instance pribadi Anda.
-- **Cara jual ke RW baru**: satu pelanggan = satu instance (folder + database + port + subdomain sendiri). Gunakan skrip di bawah, lalu kelola masa aktif tiap pelanggan dari panel `/superadmin` masing-masing instance.
+- **Panel `/superadmin` = daftar pelanggan.** Menambah pelanggan = mengisi form (nama, kode, batas akun, tanggal aktif, akun admin). Tidak perlu DNS, nginx, folder, atau port baru.
+- **Login tetap di alamat yang sama** — username dicari di seluruh pelanggan (username dijaga unik antar pelanggan). Untuk **registrasi mandiri warga**, muncul dropdown pemilihan RW bila pelanggan lebih dari satu.
+- **Paket per pelanggan**: `Batas Akun` (mis. 15/50, kosong = bebas) memblokir pembuatan akun baru (menu Pengaturan & registrasi warga) saat tercapai; `Aktif Sampai` memblokir seluruh pengguna pelanggan itu di halaman "Masa Langganan Habis" bila terlewat — hanya Anda yang masih masuk.
+- **Perpanjangan manual**: tombol `+1 / +3 / +6 / +12` per baris pelanggan, atau isi tanggal manual. Tanpa tanggal = tanpa batas (pakai untuk lingkungan Anda sendiri).
+- **Masuk sebagai pelanggan** (ikon gerbang) untuk membantu/mendiagnosa data mereka — banner gelap muncul di semua halaman dan bisa keluar dengan satu tombol.
+- **Upload** tiap pelanggan masuk ke `public/uploads/org-<id>/`; backup (`scripts/backup.js`) otomatis menjalankan master + semua file `orgs/*.sqlite`.
 
-## 🏘️ Menjual ke Banyak RW — Multi-Instance di Satu Server
-Satu pelanggan baru = satu perintah (jalankan dari dalam folder instance yang sudah ada di server):
+Cara jual ke pelanggan baru:
+1. Buka **Pelanggan** (`/superadmin`) → isi form **Pelanggan Baru** → **Buat Pelanggan**.
+2. Bagikan username & password admin RW yang muncul sekali di layar.
+3. Minta mereka login, ganti password, lalu mengisi data warga (menu **Impor** tersedia untuk Excel/CSV).
+4. Tagih manual (transfer). Saat bayar, klik `+1/+3/+6/+12` di baris pelanggan itu.
 
-```
-bash scripts/buat-instance.sh rw-sejati 3002
-```
-
-Skrip membuat folder `warga-rw-sejati` di sampingnya, meng-clone kode terbaru (pull dulu di sumber!), membuat `.env` khusus (port, `SESSION_SECRET` & password superadmin acak baru, `APP_URL`, `SEED_DUMMY=0` sehingga **tanpa data demo**), menjalankan `npm install`, `pm2 start`, lalu mencetak langkah DNS, config nginx, certbot, cron backup, dan link panel langganan. Password superadmin dicetak di layar — catat, ganti setelah login pertama.
-
-Kelola pelanggan: buka `https://<kode>.<domain>/superadmin` → set tanggal berakhir + catatan (nama pelanggan/invoice). Saat habis, seluruh user instance itu otomatis terkunci; Anda tetap masuk untuk memperpanjang. Untuk instance utama Anda sendiri, biarkan "Hapus batas" (tanpa batas).
+> **Catatan lama (opsional):** `scripts/buat-instance.sh` masih tersedia bila suatu saat Anda ingin memisahkan satu pelanggan ke installasi sendiri (domain/port terpisah). Untuk kebanyakan kasus, model multi-tenant di atas lebih simpel.

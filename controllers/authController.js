@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
+const tenant = require('../utils/tenant');
 
 exports.getLogin = (req, res) => {
   if (req.session.user) return res.redirect('/dashboard');
@@ -24,7 +25,8 @@ exports.postLogin = (req, res) => {
     flashMsg(res, `Terlalu banyak percobaan gagal. Coba lagi dalam ${sisa} menit.`);
     return res.redirect('/login');
   }
-  const user = db.prepare('SELECT * FROM users WHERE username = ? AND aktif = 1').get(username);
+  const found = tenant.findUser(username);
+  const user = found && found.user.aktif === 1 ? found.user : null;
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
     const r = rec || { fails: 0, until: 0 };
     r.fails += 1;
@@ -36,34 +38,50 @@ exports.postLogin = (req, res) => {
   }
   attempts.delete(key);
   const masihDefault = bcrypt.compareSync('admin123', user.password_hash) || bcrypt.compareSync('warga123', user.password_hash);
-  req.session.user = { id: user.id, nama: user.nama, role: user.role, username: user.username, rt_id: user.rt_id, kk_id: user.kk_id, is_super: !!user.is_super, password_default: masihDefault };
+  req.session.user = { id: user.id, nama: user.nama, role: user.role, username: user.username, rt_id: user.rt_id, kk_id: user.kk_id, is_super: !!user.is_super, org_id: user.is_super ? null : Number(found.org && found.org.id) || 1, org_nama: found.org ? found.org.nama : null, password_default: masihDefault };
+  delete req.session.org_view;
   req.session.save();
   return res.redirect(masihDefault && user.role !== 'warga' ? '/ganti-password' : '/dashboard');
 };
 
 exports.getRegister = (req, res) => {
-  res.render('auth/register', { title: 'Registrasi' });
+  const daftar = tenant.orgList(true);
+  res.render('auth/register', { title: 'Registrasi', orgs: daftar, orgPilih: String(req.query.org || '') });
 };
+
+// Tentukan organisasi tujuan registrasi (form `org` = kode; otomatis bila hanya satu)
+function orgRegistrasi(req) {
+  const kode = String(req.body.org || req.query.org || '').trim();
+  if (kode) return tenant.orgByKode(kode);
+  const daftar = tenant.orgList(true);
+  return daftar.length === 1 ? daftar[0] : null;
+}
 
 // Warga daftar sendiri dengan mencocokkan NIK / nomor HP + KK yang terdaftar
 exports.postRegister = (req, res) => {
-  const nikHp = String(req.body.nik_hp || '').trim();
+  const back = (msg) => {
+    res.setHeader('Set-Cookie', 'rt_flash=' + encodeURIComponent(msg) + '; Path=/');
+    return res.redirect('/register');
+  };
+  const org = orgRegistrasi(req);
+  if (!org) {
+    const daftar = tenant.orgList(true);
+    return back(daftar.length > 1 ? 'Pilih lingkungan RW Anda terlebih dahulu.' : 'Belum ada lingkungan terdaftar. Hubungi pemilik aplikasi.');
+  }
   const pass = String(req.body.password || '');
-  if (pass.length < 6) {
-    res.setHeader('Set-Cookie', 'rt_flash=' + encodeURIComponent('Password minimal 6 karakter.') + '; Path=/');
-    return res.redirect('/register');
-  }
-  const w = db.prepare('SELECT w.*, k.nomor_kk FROM warga w JOIN kk k ON k.id = w.kk_id WHERE w.nik = ? OR w.whatsapp = ?').get(nikHp, nikHp);
-  if (!w) {
-    res.setHeader('Set-Cookie', 'rt_flash=' + encodeURIComponent('NIK / Nomor HP tidak terdaftar. Hubungi Sekretaris RT.') + '; Path=/');
-    return res.redirect('/register');
-  }
-  if (db.prepare('SELECT id FROM users WHERE username = ?').get(nikHp)) {
+  if (pass.length < 6) return back('Password minimal 6 karakter.');
+  const d = tenant.dbForOrg(org.id);
+  const nikHp = String(req.body.nik_hp || '').trim();
+  const w = d.prepare('SELECT w.*, k.nomor_kk, k.rt_id FROM warga w JOIN kk k ON k.id = w.kk_id WHERE w.nik = ? OR w.whatsapp = ?').get(nikHp, nikHp);
+  if (!w) return back('NIK / Nomor HP tidak terdaftar di lingkungan ' + org.nama + '. Hubungi Sekretaris RT.');
+  const batas = tenant.bisaTambahAkun(org.id);
+  if (!batas.ok) return back(batas.reason);
+  if (d.prepare('SELECT id FROM users WHERE username = ?').get(nikHp) || tenant.usernameTaken(nikHp)) {
     res.setHeader('Set-Cookie', 'rt_flash=' + encodeURIComponent('Akun untuk NIK/HP ini sudah ada. Silakan login (password default: warga123).') + '; Path=/');
     return res.redirect('/login');
   }
-  db.prepare('INSERT INTO users (nama, username, password_hash, role, kk_id, phone) VALUES (?,?,?,?,?,?)')
-    .run(w.nama, nikHp, bcrypt.hashSync(pass, 10), 'warga', w.kk_id, w.whatsapp || '');
+  d.prepare('INSERT INTO users (nama, username, password_hash, role, rt_id, kk_id, phone) VALUES (?,?,?,?,?,?,?)')
+    .run(w.nama, nikHp, bcrypt.hashSync(pass, 10), 'warga', w.rt_id || null, w.kk_id, w.whatsapp || '');
   res.setHeader('Set-Cookie', 'rt_flash=' + encodeURIComponent('Registrasi berhasil. Silakan login.') + '; Path=/');
   return res.redirect('/login');
 };

@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const wa = require('../utils/wa');
+const tenant = require('../utils/tenant');
 
 const ROLES = ['admin', 'bendahara', 'sekretaris', 'warga'];
 // Role yang boleh dibuat/diubah oleh admin tingkat RT (tanpa promosi sesama admin)
@@ -82,9 +83,12 @@ exports.getIndex = (req, res) => {
   const daftarKK = daftarKkScope(rtId);
   const rtRows = db.prepare('SELECT id, kode FROM rt WHERE aktif = 1 ORDER BY kode').all();
   const waLog = db.prepare('SELECT * FROM wa_log ORDER BY created_at DESC LIMIT 25').all();
+  const oid = req.orgId == null ? 1 : req.orgId;
+  const orgRow = tenant.orgById(oid) || {};
+  const paket = { n: tenant.akunCount(oid), max: orgRow.max_akun == null ? null : orgRow.max_akun, sampai: orgRow.langganan_sampai || null };
   res.render('pengaturan/index', {
     title: 'Pengaturan', settings, users, daftarKK, ROLES,
-    rtRows, isRw: isRwAdmin(u), rtId, gabungan: rtId == null, waLog,
+    rtRows, isRw: isRwAdmin(u), rtId, gabungan: rtId == null, waLog, paket,
   });
 };
 
@@ -117,9 +121,12 @@ exports.postUserTambah = (req, res) => {
   }
   if (!nama || !username) return flashBack(res, 'Nama dan username wajib diisi.', '/pengaturan');
   if (password.length < 6) return flashBack(res, 'Password minimal 6 karakter.', '/pengaturan');
-  if (db.prepare('SELECT id FROM users WHERE username=?').get(username)) {
+  if (db.prepare('SELECT id FROM users WHERE username=?').get(username) || tenant.usernameTaken(username)) {
     return flashBack(res, 'Username sudah dipakai akun lain.', '/pengaturan');
   }
+  // Batas jumlah akun sesuai paket langganan lingkungan ini
+  const batas = tenant.bisaTambahAkun(req.orgId == null ? 1 : req.orgId);
+  if (!batas.ok) return flashBack(res, batas.reason, '/pengaturan');
 
   let kk_id = null;
   let kkRt = null;
@@ -172,7 +179,8 @@ exports.postUserEdit = (req, res) => {
     return flashBack(res, isRwAdmin(u) ? 'Role tidak dikenal.' : 'Admin tingkat RT tidak dapat memberi role admin.', '/pengaturan');
   }
 
-  const dup = db.prepare('SELECT id FROM users WHERE username=? AND id<>?').get(username, usr.id);
+  const dup = db.prepare('SELECT id FROM users WHERE username=? AND id<>?').get(username, usr.id)
+    || tenant.usernameTaken(username, { org_id: req.orgId == null ? 1 : req.orgId, user_id: usr.id });
   if (dup) return flashBack(res, 'Username sudah dipakai akun lain.', '/pengaturan');
 
   let kk_id = usr.kk_id;
