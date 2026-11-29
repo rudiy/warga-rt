@@ -165,3 +165,42 @@ Aplikasi dirancang untuk **satu RW dengan banyak RT** (mis. RW 03 dengan RT 05 &
 - Ganti `SESSION_SECRET` via environment variable.
 - Folder `public/uploads` berisi data pengguna — backup bersama `data.sqlite`.
 - Untuk MySQL, ganti `config/db.js` dengan `mysql2` — skema tabel dapat dialihbahasakan 1:1.
+
+## 🔐 Keamanan
+- **Rate-limit login**: 5x gagal beruntun (per IP + username) → akun dikunci 15 menit.
+- **Deteksi password bawaan**: akun yang masih memakai password default (`admin123`/`warga123`) diarahkan ke halaman **Ganti Password** (`/ganti-password`) saat login, dengan banner peringatan di semua halaman sampai diganti.
+- **Halaman error ramah**: 404 & 500 tidak lagi menampilkan detail teknis; error hanya tercatat di log server (`pm2 logs warga-rt`).
+
+## 💾 Backup Database Otomatis
+Skrip `scripts/backup.js` menyalin database secara aman (API backup SQLite, tidak bisa korup walau ada transaksi berjalan) ke folder `backup/`, menyimpan **14 backup terakhir**.
+
+```
+npm run backup
+```
+
+Pasang cron di server (backup tiap jam 02:00):
+```
+crontab -e
+```
+lalu tambahkan baris (sesuaikan path):
+```
+0 2 * * * cd /home/USER/aplikasi-warga && /usr/bin/node scripts/backup.js >> backup/backup.log 2>&1
+```
+Salin juga folder `backup/` ke luar server (Google Drive/rsync) minimal seminggu sekali.
+
+## 🔒 HTTPS (wajib sebelum dipakai luas)
+Login & token WhatsApp berjalan polos tanpa HTTPS. Dua cara termudah:
+1. **Cloudflare (gratis, paling simpel)** — arahkan DNS `warga.harapanrudijaya.my.id` ke Cloudflare, aktifkan proxy 🟠 + SSL mode **Full**. Kemudian set `FORCE_HTTPS=1` di `.env` dan `pm2 restart warga-rt`.
+2. **Certbot sendiri** — `sudo certbot --nginx -d warga.harapanrudijaya.my.id`, lalu `FORCE_HTTPS=1`.
+
+Aplikasi sudah menghormati header `X-Forwarded-Proto` (`trust proxy` aktif).
+
+## 💵 Menjual Aplikasi — Langganan Bulanan
+Aplikasi bisa dijual ke banyak RW; tiap RW = satu instance (folder + database + domain/subdomain sendiri). Pembayaran ditangani manual (transfer), aktivasi dari panel **Super Admin**.
+
+- **Peran Super Admin** = pemilik aplikasi (Anda). Bedanya dengan pengurus RW: hanya superadmin yang melihat menu **Langganan** dan dapat mengatur masa aktif. Admin RW/RT **tidak** melihat menu itu dan tidak bisa mengubahnya dari mana pun.
+- **Bootstrap**: saat aplikasi menyala, akun dengan username `SUPERADMIN_USERNAME` (default `superadmin`) otomatis dipromosikan jadi superadmin. Bila akunnya belum ada dan `SUPERADMIN_PASSWORD` diisi di `.env`, akun dibuat otomatis.
+- **Panel `/superadmin`**: atur tanggal berakhir langganan, tombol cepat **+1/+3/+6/+12 bulan**, catatan (nama pelanggan/no. invoice), statistik instance (RT/KK/warga/akun).
+- **Saat langganan habis**: semua pengguna RW/RT/warga otomatis diblokir di halaman "Masa Langganan Habis" (dengan kontak pengurus di profil settings); hanya superadmin yang masih bisa masuk untuk memperpanjang.
+- **Tanpa tanggal berakhir** = tanpa batas — pakai untuk instance pribadi Anda.
+- **Cara jual ke RW baru**: clone repo ke folder/domain baru → `npm install` → salin `.env` (ganti `SESSION_SECRET`, `DB_PATH`, `APP_URL`, `SUPERADMIN_*` milik Anda) → `pm2 start`. Database kosong ter-seed otomatis; profil & akun RW pelanggan dibuat dari halaman Pengaturan oleh superadmin saat serah terima.

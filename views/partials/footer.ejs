@@ -17,9 +17,10 @@
       { href: '/mutasi', icon: 'arrow-left-right', label: 'Mutasi Warga', roles: ['admin','sekretaris'] },
       { href: '/iuran/verifikasi', icon: 'hourglass_split', label: 'Verifikasi Setoran', roles: ['admin','bendahara'] },
       { href: '/rt-admin', icon: 'buildings', label: 'Daftar RT', roles: ['admin'], rw: true },
-      { href: '/pengaturan', icon: 'gear', label: 'Pengaturan', roles: ['admin'] }
+      { href: '/pengaturan', icon: 'gear', label: 'Pengaturan', roles: ['admin'] },
+      { href: '/superadmin', icon: 'credit-card', label: 'Langganan', super: true }
     ];
-    const bmFilt = bmAll.filter(m => (!m.roles || m.roles.includes(user.role)) && (!m.rw || !user.rt_id));
+    const bmFilt = bmAll.filter(m => (m.super ? !!user.is_super : (!m.roles || m.roles.includes(user.role))) && (!m.rw || !user.rt_id));
     const bm = bmFilt.slice(0, 4);
     const bmMore = bmFilt.slice(4);
     const onPath = (h) => path === h || path.startsWith(h + '/');

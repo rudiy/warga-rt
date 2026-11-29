@@ -81,4 +81,17 @@ function scriptJson(data) {
   return s.replace(/[<>&]/g, (c) => ({ '<': '\\u003c', '>': '\\u003e', '&': '\\u0026' }[c]));
 }
 
-module.exports = { formatRp, fmtDate, fmtDateTime, today, nomorSurat, saveUpload, toCsv, scriptJson, scopeRt, BULAN_ID, BULAN_SINGKAT, HARI_ID };
+// Status langganan aplikasi (dibaca dari settings id=1):
+// { tanpaBatas, habis, sampai, sisaHari }
+function langgananStatus() {
+  const db = require('../config/db');
+  const s = db.prepare('SELECT langganan_sampai, langganan_catatan FROM settings WHERE id=1').get() || {};
+  const sampai = String(s.langganan_sampai || '').slice(0, 10);
+  if (!sampai) return { tanpaBatas: true, habis: false, sampai: '', sisaHari: null, catatan: s.langganan_catatan || '' };
+  const tgl = new Date(sampai + 'T23:59:59');
+  const habis = isNaN(tgl) ? false : Date.now() > tgl.getTime();
+  const sisaHari = habis ? 0 : Math.ceil((tgl.getTime() - Date.now()) / 86400000);
+  return { tanpaBatas: false, habis, sampai, sisaHari, catatan: s.langganan_catatan || '' };
+}
+
+module.exports = { formatRp, fmtDate, fmtDateTime, today, nomorSurat, saveUpload, toCsv, scriptJson, scopeRt, langgananStatus, BULAN_ID, BULAN_SINGKAT, HARI_ID };

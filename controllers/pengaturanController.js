@@ -70,7 +70,7 @@ exports.getIndex = (req, res) => {
   // Admin tingkat RT hanya melihat akun RT-nya sendiri
   const rtId = u.rt_id || null;
   const users = db.prepare(`
-    SELECT usr.id, usr.nama, usr.username, usr.role, usr.rt_id, usr.kk_id, usr.aktif, usr.phone, usr.created_at,
+    SELECT usr.id, usr.nama, usr.username, usr.role, usr.rt_id, usr.kk_id, usr.aktif, usr.phone, usr.created_at, usr.is_super,
            kk.nomor_kk, kk.blok, rt.kode AS rt_kode
     FROM users usr
     LEFT JOIN kk ON kk.id = usr.kk_id
@@ -156,6 +156,7 @@ exports.postUserEdit = (req, res) => {
   const usr = db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id);
   if (!usr) return flashBack(res, 'User tidak ditemukan.', '/pengaturan');
   if (!inRtScope(u, usr.rt_id)) return denyRt(res, 'Anda hanya dapat mengubah akun dari RT Anda sendiri.');
+  if (usr.is_super && !u.is_super) return denyRt(res, 'Akun pemilik aplikasi tidak dapat diubah.');
   // Admin tingkat RT tidak boleh mengubah / mempromosikan akun admin (kecuali akun sendiri: nama & username)
   if (!isRwAdmin(u) && usr.role === 'admin' && usr.id !== u.id) {
     return denyRt(res, 'Akun admin hanya dapat diubah oleh pengurus tingkat RW.');
@@ -205,6 +206,7 @@ exports.postUserReset = (req, res) => {
   const usr = db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id);
   if (!usr) return flashBack(res, 'User tidak ditemukan.', '/pengaturan');
   if (!inRtScope(u, usr.rt_id)) return denyRt(res, 'Anda hanya dapat mereset password akun dari RT Anda sendiri.');
+  if (usr.is_super && !u.is_super) return denyRt(res, 'Password akun pemilik aplikasi tidak dapat direset.');
   const password = String(req.body.password || '');
   if (password.length < 6) return flashBack(res, 'Password baru minimal 6 karakter.', '/pengaturan');
   db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(bcrypt.hashSync(password, 10), usr.id);
@@ -217,6 +219,7 @@ exports.postUserToggle = (req, res) => {
   const usr = db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id);
   if (!usr) return flashBack(res, 'User tidak ditemukan.', '/pengaturan');
   if (!inRtScope(u, usr.rt_id)) return denyRt(res, 'Anda hanya dapat mengubah akun dari RT Anda sendiri.');
+  if (usr.is_super && !u.is_super) return denyRt(res, 'Akun pemilik aplikasi tidak dapat dinonaktifkan.');
   if (usr.id === u.id) return flashBack(res, 'Tidak dapat menonaktifkan akun sendiri.', '/pengaturan');
   db.prepare('UPDATE users SET aktif=? WHERE id=?').run(usr.aktif ? 0 : 1, usr.id);
   return flashBack(res, 'Akun ' + usr.nama + ' sekarang ' + (usr.aktif ? 'nonaktif' : 'aktif') + '.', '/pengaturan');
@@ -228,6 +231,7 @@ exports.postUserHapus = (req, res) => {
   const usr = db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id);
   if (!usr) return flashBack(res, 'User tidak ditemukan.', '/pengaturan');
   if (!inRtScope(u, usr.rt_id)) return denyRt(res, 'Anda hanya dapat menghapus akun dari RT Anda sendiri.');
+  if (usr.is_super && !u.is_super) return denyRt(res, 'Akun pemilik aplikasi tidak dapat dihapus.');
   if (!isRwAdmin(u) && usr.role === 'admin') return denyRt(res, 'Akun admin hanya dapat dihapus oleh pengurus tingkat RW.');
   if (usr.id === u.id) return flashBack(res, 'Tidak dapat menghapus akun sendiri.', '/pengaturan');
   if (usr.role === 'admin') {

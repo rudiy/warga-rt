@@ -33,6 +33,11 @@ addCol('settings', 'wa_token', "TEXT DEFAULT ''");
 addCol('settings', 'wa_reminder_day', 'INTEGER NOT NULL DEFAULT 25');
 addCol('iuran_setoran', 'nomor_kuitansi', "TEXT DEFAULT ''");
 
+// Langganan (penjualan aplikasi) + akun pemilik aplikasi (superadmin)
+addCol('settings', 'langganan_sampai', 'TEXT'); // 'YYYY-MM-DD'; kosong = tanpa batas
+addCol('settings', 'langganan_catatan', "TEXT DEFAULT ''");
+addCol('users', 'is_super', 'INTEGER NOT NULL DEFAULT 0');
+
 // Migrasi multi-RT: database single-tenant lama diubah in-place,
 // seluruh data lama menjadi milik satu RT pertama (dibuat dari profil settings).
 function migrateMultiRt() {

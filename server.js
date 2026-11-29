@@ -12,6 +12,15 @@ const PORT = process.env.PORT || 3000;
 // View engine
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.set('trust proxy', 1); // di belakang nginx/Cloudflare: req.secure & req.ip mengikuti proxy
+
+// Paksa HTTPS bila dipasang reverse proxy / Cloudflare (set FORCE_HTTPS=1 di .env)
+if (process.env.FORCE_HTTPS === '1') {
+  app.use((req, res, next) => {
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') return next();
+    return res.redirect(301, 'https://' + req.headers.host + req.originalUrl);
+  });
+}
 
 // Body & session
 app.use(express.urlencoded({ extended: true }));
@@ -53,6 +62,9 @@ app.use((req, res, next) => {
 });
 
 // Routes
+const MW = require('./middleware/auth');
+app.use(MW.cekLangganan); // semua halaman diblokir bila masa langganan habis
+
 app.get('/rt/pilih/:id', (req, res, next) => {
   const u = req.session.user;
   if (!u || !(u.role === 'admin' && !u.rt_id)) return next(); // hanya pengurus RW
@@ -74,14 +86,24 @@ app.use('/pengaturan', require('./routes/pengaturan'));
 // Mutasi warga (pendekatan lewat form di views warga/mutasi)
 app.use('/rt-admin', require('./routes/rt'));
 app.use('/mutasi', require('./routes/mutasi'));
+app.use('/superadmin', require('./routes/superadmin'));
 
 app.use((req, res) => {
   res.status(404);
   res.render('error', { title: 'Halaman Tidak Ditemukan', message: 'Halaman yang Anda cari tidak ada.' });
 });
 
+// Penanganan error tak terduga — pesan ramah, detail hanya ke log server
+app.use((err, req, res, next) => {
+  console.error('ERROR', req.method, req.path, '-', err.message);
+  if (res.headersSent) return next(err);
+  res.status(500);
+  res.render('error', { title: 'Terjadi Kesalahan', message: 'Maaf, sistem sedang mengalami masalah. Coba beberapa saat lagi, dan laporkan ke pengurus bila terus terjadi.' });
+});
+
 // Auto-init database + seed saat pertama kali dijalankan
 seedIfEmpty();
+require('./utils/superadmin').bootstrapSuperadmin();
 
 // Scheduler pengingat iuran WhatsApp otomatis (dicek tiap jam; anti-duplikat per periode via wa_log)
 const wa = require('./utils/wa');

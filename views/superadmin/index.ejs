@@ -1,0 +1,80 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-credit-card-2-front me-1"></i>Panel Pemilik Aplikasi</h5>
+  <span class="badge text-bg-dark badge-status"><i class="bi bi-shield-lock me-1"></i>Super Admin</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="fw-bold small mb-3"><i class="bi bi-calendar-check me-1"></i>Masa Langganan</h6>
+        <% if (st.tanpaBatas) { %>
+          <div class="alert alert-success py-2"><i class="bi bi-infinity me-1"></i><strong>Tanpa batas</strong> — instance ini tidak dikunci waktu.</div>
+        <% } else if (st.habis) { %>
+          <div class="alert alert-danger py-2"><i class="bi bi-exclamation-octagon me-1"></i><strong>BERAKHIR</strong> per <%= H.fmtDate(st.sampai) %> — semua pengguna selain Anda diblokir.</div>
+        <% } else { %>
+          <div class="alert alert-info py-2"><i class="bi bi-check-circle me-1"></i>Aktif sampai <strong><%= H.fmtDate(st.sampai) %></strong> — sisa <strong><%= st.sisaHari %></strong> hari.</div>
+        <% } %>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <% [1,3,6,12].forEach(function (n) { %>
+            <form method="post" action="/superadmin/perpanjang">
+              <input type="hidden" name="bulan" value="<%= n %>">
+              <button class="btn btn-outline-primary btn-sm text-nowrap">+ <%= n %> bulan</button>
+            </form>
+          <% }); %>
+        </div>
+
+        <form method="post" action="/superadmin/simpan">
+          <div class="row g-2 align-items-end">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Aktif Sampai Tanggal</label>
+              <input type="date" name="langganan_sampai" class="form-control" value="<%= st.sampai || '' %>">
+            </div>
+            <div class="col-6 d-flex gap-2">
+              <button class="btn btn-primary btn-sm text-nowrap flex-grow-1"><i class="bi bi-check-lg me-1"></i>Simpan</button>
+              <button class="btn btn-outline-secondary btn-sm text-nowrap" formaction="/superadmin/simpan" onclick="this.form.langganan_sampai.value=''">Hapus batas</button>
+            </div>
+          </div>
+          <div class="mt-2">
+            <label class="form-label small fw-semibold">Catatan (nama pelanggan / no. invoice)</label>
+            <input type="text" name="langganan_catatan" class="form-control form-control-sm" value="<%= st.catatan || '' %>" maxlength="300" placeholder="cth: RW 05 Perumahan Harapan — transfer BCA 1234">
+          </div>
+        </form>
+        <div class="form-text mt-2">Beri tanggal kosong (Hapus batas) untuk instance gratis/pribadi Anda sendiri. Saat tanggal terlewati, admin RW/RT &amp; warga tidak bisa membuka halaman mana pun kecuali logout — hanya Anda (superadmin) yang tetap masuk untuk memperpanjang.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="fw-bold small mb-2"><i class="bi bi-buildings me-1"></i>Instance Ini</h6>
+        <div class="row g-2 small">
+          <div class="col-6"><div class="text-muted">RW</div><div class="fw-semibold"><%= settings.nama_rw || '-' %></div></div>
+          <div class="col-6"><div class="text-muted">Profil RT</div><div class="fw-semibold"><%= settings.nama_rt || '-' %></div></div>
+        </div>
+        <hr class="my-2">
+        <div class="row g-2 text-center">
+          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.rt %></div><div class="text-muted" style="font-size:.7rem">RT aktif</div></div></div>
+          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.kk %></div><div class="text-muted" style="font-size:.7rem">KK</div></div></div>
+          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.warga %></div><div class="text-muted" style="font-size:.7rem">warga</div></div></div>
+          <div class="col-3"><div class="border rounded p-2"><div class="fs-5 fw-bold"><%= stats.users %></div><div class="text-muted" style="font-size:.7rem">akun</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-body">
+        <h6 class="fw-bold small mb-2"><i class="bi bi-info-circle me-1"></i>Catatan jual-beli</h6>
+        <ul class="small text-muted mb-0 ps-3">
+          <li>Menu ini <strong>tidak terlihat</strong> oleh admin RW/RT — mereka tidak bisa mengubah atau memperpanjang langganan sendiri.</li>
+          <li>Untuk pelanggan baru: deploy salinan aplikasi + database kosong, lalu set <code>SUPERADMIN_USERNAME</code>/<code>SUPERADMIN_PASSWORD</code> di .env milik Anda pada instance itu.</li>
+          <li>Belum ada pembayaran otomatis — perpanjang manual tiap pelanggan transfer.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

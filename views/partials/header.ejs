@@ -37,7 +37,7 @@
       <% } %>
       <% const inisial = user.nama.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join(''); %>
       <span class="user-chip" title="<%= user.nama %>">
-        <span class="avatar"><%= inisial %></span><span class="uname"><%= user.nama.split(' ')[0] %></span><span class="urole d-none d-sm-inline">· <%= user.role === 'admin' && !user.rt_id ? 'Pengurus RW' : {admin:'Ketua RT',bendahara:'Bendahara',sekretaris:'Sekretaris',warga:'Warga'}[user.role] %></span>
+        <span class="avatar"><%= inisial %></span><span class="uname"><%= user.nama.split(' ')[0] %></span><span class="urole d-none d-sm-inline">· <%= user.is_super ? 'Pemilik App' : (user.role === 'admin' && !user.rt_id ? 'Pengurus RW' : {admin:'Ketua RT',bendahara:'Bendahara',sekretaris:'Sekretaris',warga:'Warga'}[user.role]) %></span>
       </span>
       <form method="post" action="/logout" class="d-inline">
         <button class="icon-btn" title="Keluar"><i class="bi bi-box-arrow-right"></i></button>
@@ -62,10 +62,11 @@
         { href: '/aduan', icon: 'megaphone', label: 'Pengumuman & Aduan', roles: ['admin','bendahara','sekretaris','warga'] },
         { href: '/aset', icon: 'archive', label: 'Inventaris Aset', roles: ['admin','sekretaris','warga'] },
         { href: '/rt-admin', icon: 'buildings', label: 'Daftar RT', roles: ['admin'], rw: true },
-        { href: '/pengaturan', icon: 'gear', label: 'Pengaturan', roles: ['admin'] }
+        { href: '/pengaturan', icon: 'gear', label: 'Pengaturan', roles: ['admin'] },
+        { href: '/superadmin', icon: 'credit-card', label: 'Langganan', super: true }
       ]; %>
       <ul class="nav flex-column">
-        <% menu.filter(m => m.roles.includes(user.role) && (!m.rw || !user.rt_id)).forEach(m => { %>
+        <% menu.filter(m => (m.super ? !!user.is_super : m.roles.includes(user.role)) && (!m.rw || !user.rt_id)).forEach(m => { %>
           <li class="nav-item">
             <a class="nav-link <%= path === m.href || path.startsWith(m.href + '/') || (m.href !== '/dashboard' && path === m.href) ? 'active' : '' %>" href="<%= m.href %>">
               <i class="bi bi-<%= m.icon %> me-2"></i><%= m.label %>
@@ -77,4 +78,5 @@
 
     <main class="content">
       <% if (flash) { %><div class="alert alert-info alert-dismissible fade show py-2" role="alert"><%= flash %><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><% } %>
+      <% if (user.password_default) { %><div class="alert alert-warning alert-dismissible fade show py-2" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>Password Anda masih bawaan aplikasi — <a href="/ganti-password" class="alert-link">ganti sekarang</a>.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div><% } %>
 <% } %>
