@@ -89,4 +89,12 @@ function scriptJson(data) {
   return s.replace(/[<>&]/g, (c) => ({ '<': '\\u003c', '>': '\\u003e', '&': '\\u0026' }[c]));
 }
 
-module.exports = { formatRp, fmtDate, fmtDateTime, today, nomorSurat, saveUpload, toCsv, scriptJson, scopeRt, BULAN_ID, BULAN_SINGKAT, HARI_ID };
+// Ukuran file untuk panel superadmin (koma desimal gaya Indonesia)
+function fmtBytes(n) {
+  const v = Number(n) || 0;
+  if (v >= 1073741824) return (v / 1073741824).toFixed(2).replace('.', ',') + ' GB';
+  if (v >= 1048576) return (v / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  return Math.round(v / 1024) + ' KB';
+}
+
+module.exports = { formatRp, fmtDate, fmtDateTime, today, nomorSurat, saveUpload, toCsv, scriptJson, scopeRt, fmtBytes, BULAN_ID, BULAN_SINGKAT, HARI_ID };

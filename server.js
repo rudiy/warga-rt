@@ -45,6 +45,8 @@ app.use((req, res, next) => {
   if (u) orgId = (u.org_id == null ? 1 : Number(u.org_id)) || 1;
   if (u && u.is_super && req.session.org_view) orgId = Number(req.session.org_view) || orgId;
   const org = orgId ? tenant.orgById(orgId) : null;
+  // Sesi pelanggan yang organisasinya sudah dihapus tidak boleh jatuh ke basis data master.
+  if (u && !u.is_super && !org) return req.session.destroy(() => res.redirect('/login'));
   const active = org ? tenant.dbForOrg(org.id) : db.master;
   res.locals.org = org || null;      // pelanggan yang sedang aktif
   res.locals.orgView = !!(u && u.is_super && req.session.org_view && org); // superadmin sedang melihat sebagai pelanggan

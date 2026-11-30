@@ -67,6 +67,7 @@ function statsOrg(orgId) {
     kk: c('SELECT COUNT(*) c FROM kk'),
     warga: c('SELECT COUNT(*) c FROM warga'),
     akun: tenant.akunCount(orgId),
+    disk: tenant.diskOrg(orgId),
   };
 }
 
@@ -176,6 +177,24 @@ exports.postOrgReset = (req, res) => {
   if (!admin) return flashBack(res, 'Akun admin RW untuk pelanggan ini tidak ditemukan.', '/superadmin');
   d.prepare('UPDATE users SET password_hash=?, aktif=1 WHERE id=?').run(bcrypt.hashSync(pass, 10), admin.id);
   return flashBack(res, 'Password akun "' + admin.username + '" berhasil direset.', '/superadmin');
+};
+
+// POST /superadmin/org/hapus/:id — hapus pelanggan permanen + bebaskan disk
+// (file basis data orgs/org-N.sqlite, folder upload, dan opsional file cadangan).
+exports.postOrgHapus = (req, res) => {
+  const o = tenant.orgById(req.params.id);
+  if (!o) return flashBack(res, 'Pelanggan tidak ditemukan.', '/superadmin');
+  const kode = String(o.kode || '').toLowerCase();
+  if (String(req.body.konfirmasi || '').trim().toLowerCase() !== kode) {
+    return flashBack(res, 'Penghapusan dibatalkan — tulis kode "' + o.kode + '" persis untuk memastikan.', '/superadmin');
+  }
+  const r = tenant.deleteOrg(o.id, { cadangan: !!req.body.cadangan });
+  if (r.error) return flashBack(res, r.error, '/superadmin');
+  if (Number(req.session.org_view || 0) === Number(o.id)) {
+    delete req.session.org_view;
+    req.session.save();
+  }
+  return flashBack(res, 'Pelanggan "' + o.nama + '" dihapus beserta basis datanya. Disk dibebaskan ' + H.fmtBytes(r.freed) + '.', '/superadmin');
 };
 
 // POST /superadmin/org/masuk/:id — lihat & kelola sebagai pelanggan (impersonate)

@@ -11,7 +11,8 @@ const dbMod = require('../config/db');
 
 const master = dbMod.master;
 const ORG_DIR = dbMod.ORG_DIR;
-const schema = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
+const ROOT = path.join(__dirname, '..');
+const schema = fs.readFileSync(path.join(ROOT, 'db', 'schema.sql'), 'utf8');
 
 const cache = new Map(); // orgId -> Database
 
@@ -193,7 +194,65 @@ function createOrg(data) {
   return { ok: true, org, admin: { username: adminUser, password: adminPass } };
 }
 
+// ===== Pemakaian disk & penghapusan pelanggan =====
+function ukuran(p) {
+  let s;
+  try { s = fs.statSync(p); } catch (e) { return 0; }
+  if (!s.isDirectory()) return s.size;
+  let t = 0;
+  for (const e of fs.readdirSync(p, { withFileTypes: true })) t += ukuran(path.join(p, e.name));
+  return t;
+}
+
+// File cadangan hasil scripts/backup.js milik satu pelanggan. Setelah baris organisasi
+// dihapus, cron backup tidak lagi memangkas file-file ini, jadi bisa menumpuk selamanya.
+function fileCadangan(orgId) {
+  const pola = new RegExp('-org' + Number(orgId) + '\\.sqlite(-wal|-shm)?$');
+  try {
+    return fs.readdirSync(path.join(ROOT, 'backup')).filter((f) => pola.test(f)).map((f) => path.join(ROOT, 'backup', f));
+  } catch (e) { return []; }
+}
+
+// Perkiraan disk yang dipakai satu pelanggan: file DB + upload + cadangan.
+// Lingkungan bawaan (db='master') tidak dipisah, jadi tidak dihitung.
+function diskOrg(orgId) {
+  const o = orgById(orgId);
+  if (!o || o.db === 'master') return null;
+  const file = dbFileFor(o);
+  const basis = ['', '-wal', '-shm'].reduce((a, suf) => a + ukuran(file + suf), 0);
+  const upload = ukuran(path.join(ROOT, 'public', 'uploads', 'org-' + o.id));
+  const cadangan = fileCadangan(o.id).reduce((a, f) => a + ukuran(f), 0);
+  return { basis, upload, cadangan, total: basis + upload + cadangan };
+}
+
+// Hapus permanen satu pelanggan: tutup koneksi, buang file basis data + upload
+// (+ cadangan bila diminta), lalu hapus baris organisasinya.
+function deleteOrg(orgId, opsi) {
+  const o = orgById(orgId);
+  if (!o) return { error: 'Pelanggan tidak ditemukan.' };
+  if (o.db === 'master' || Number(o.id) === 1) return { error: 'Lingkungan bawaan (data master) tidak bisa dihapus dari panel.' };
+  const id = Number(o.id);
+  const d = cache.get(id);
+  if (d) { try { d.close(); } catch (e) { /* sudah tertutup */ } cache.delete(id); }
+  const disk = diskOrg(id) || { basis: 0, upload: 0, cadangan: 0 };
+  const file = dbFileFor(o);
+  for (const suf of ['', '-wal', '-shm']) {
+    const p = file + suf;
+    if (!fs.existsSync(p)) continue;
+    try { fs.unlinkSync(p); } catch (e) { return { error: 'Basis data masih terpakai (' + path.basename(p) + '), coba lagi sebentar.' }; }
+  }
+  try { fs.rmSync(path.join(ROOT, 'public', 'uploads', 'org-' + id), { recursive: true, force: true, maxRetries: 3 }); }
+  catch (e) { /* folder upload tetap ada, baris organisasi tetap dihapus */ }
+  const mauCadangan = !!(opsi && opsi.cadangan);
+  for (const f of mauCadangan ? fileCadangan(id) : []) {
+    try { fs.unlinkSync(f); } catch (e) { /* cadangan tidak bisa dihapus, abaikan */ }
+  }
+  master.prepare('DELETE FROM organisasi WHERE id=?').run(id);
+  return { ok: true, org: o, freed: disk.basis + disk.upload + (mauCadangan ? disk.cadangan : 0) };
+}
+
 module.exports = {
   master, ORG_DIR, dbForOrg, dbFileFor, orgById, orgByKode, orgList,
   usernameTaken, akunCount, bisaTambahAkun, langgananStatus, findUser, createOrg, slug,
+  diskOrg, deleteOrg,
 };
