@@ -68,7 +68,8 @@ function resolveRtId(req, u, role) {
 exports.getIndex = (req, res) => {
   const u = req.session.user;
   const settings = db.prepare('SELECT * FROM settings WHERE id=1').get();
-  // Admin tingkat RT hanya melihat akun RT-nya sendiri
+  // Admin tingkat RT hanya melihat akun RT-nya sendiri; akun pemilik aplikasi
+  // tidak pernah tampil pada daftar pelanggan (hanya superadmin yang melihatnya)
   const rtId = u.rt_id || null;
   const users = db.prepare(`
     SELECT usr.id, usr.nama, usr.username, usr.role, usr.rt_id, usr.kk_id, usr.aktif, usr.phone, usr.created_at, usr.is_super,
@@ -76,7 +77,7 @@ exports.getIndex = (req, res) => {
     FROM users usr
     LEFT JOIN kk ON kk.id = usr.kk_id
     LEFT JOIN rt ON rt.id = usr.rt_id
-    WHERE (? IS NULL OR usr.rt_id = ?)
+    WHERE (? IS NULL OR usr.rt_id = ?) ${u.is_super ? '' : 'AND COALESCE(usr.is_super,0)=0'}
     ORDER BY CASE usr.role WHEN 'admin' THEN 0 WHEN 'sekretaris' THEN 1 WHEN 'bendahara' THEN 2 ELSE 3 END,
              usr.nama COLLATE NOCASE
   `).all(rtId, rtId);

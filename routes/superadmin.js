@@ -4,6 +4,7 @@ const { requireSuper } = require('../middleware/auth');
 
 router.use(requireSuper);
 router.get('/', c.getIndex);
+router.get('/kode-baru', c.getKodeBaru);
 router.post('/org/tambah', c.postOrgTambah);
 router.post('/org/edit/:id', c.postOrgEdit);
 router.post('/org/perpanjang/:id', c.postOrgPerpanjang);

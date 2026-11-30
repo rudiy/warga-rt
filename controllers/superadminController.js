@@ -1,6 +1,41 @@
+const crypto = require('crypto');
 const H = require('../utils/helpers');
 const tenant = require('../utils/tenant');
 const master = tenant.master;
+
+// Daftar kata untuk kode pelanggan yang mudah diingat & dibaca
+const KATA = ['harapan', 'sejati', 'asri', 'griya', 'indah', 'damai', 'makmur', 'sinar', 'cendana', 'teratai',
+  'anggrek', 'kirana', 'prima', 'utama', 'budi', 'citra', 'darma', 'fajar', 'galih', 'imran', 'jaya',
+  'kencana', 'lestari', 'nidya', 'pandawa', 'ratih', 'tirta', 'wira', 'yoga', 'adi', 'bakti', 'mulya'];
+const HURUF = 'abcdefghijkmnpqrstuvwxyz23456789';
+
+function acakAngka(min, max) { return crypto.randomInt(min, max + 1); }
+function acakPassword(n) {
+  let s = '';
+  for (let i = 0; i < n; i++) s += HURUF[acakAngka(0, HURUF.length - 1)];
+  return s;
+}
+
+// GET /superadmin/kode-baru — kode login + username + password yang masih bebas
+// Bila ?kode= diisi, kode itu dipakai asal belum digunakan pelanggan lain.
+exports.getKodeBaru = (req, res) => {
+  const minta = tenant.slug(String(req.query.kode || ''), '');
+  let kode = '';
+  if (minta && !master.prepare('SELECT id FROM organisasi WHERE kode=?').get(minta)) {
+    kode = minta;
+  } else {
+    for (let i = 0; i < 60 && !kode; i++) {
+      const c = KATA[acakAngka(0, KATA.length - 1)] + '-' + acakAngka(100, 999);
+      if (!master.prepare('SELECT id FROM organisasi WHERE kode=?').get(c)) kode = c;
+    }
+  }
+  let username = '';
+  for (let i = 0; i < 60 && !username; i++) {
+    const c = kode + '-admin' + (i ? acakAngka(10, 99) : '');
+    if (!tenant.usernameTaken(c)) username = c;
+  }
+  res.json({ kode, username, password: acakPassword(10) });
+};
 
 function flashBack(res, msg, to) {
   res.setHeader('Set-Cookie', 'rt_flash=' + encodeURIComponent(msg) + '; Path=/');
