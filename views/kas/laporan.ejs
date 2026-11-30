@@ -107,14 +107,17 @@
 
 <script>
 const data = <%- H.scriptJson(chartJson) %>;
-new Chart(document.getElementById('lapChart'), {
-  type: 'bar',
-  data: { labels: data.labels, datasets: [
-    { label: 'Pemasukan', data: data.masuk, backgroundColor: '#0d9488', borderRadius: 4 },
-    { label: 'Pengeluaran', data: data.keluar, backgroundColor: '#f59e0b', borderRadius: 4 },
-    { label: 'Saldo', data: data.saldo, type: 'line', borderColor: '#2563eb', backgroundColor: '#2563eb', tension: .3, yAxisID: 'y' }
-  ]},
-  options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: v => (v / 1000) + 'rb' } } } }
+// Chart.js dimuat di footer, jadi grafik baru boleh dibuat setelah semua script halaman siap.
+window.addEventListener('load', function () {
+  new Chart(document.getElementById('lapChart'), {
+    type: 'bar',
+    data: { labels: data.labels, datasets: [
+      { label: 'Pemasukan', data: data.masuk, backgroundColor: '#0d9488', borderRadius: 4 },
+      { label: 'Pengeluaran', data: data.keluar, backgroundColor: '#f59e0b', borderRadius: 4 },
+      { label: 'Saldo', data: data.saldo, type: 'line', borderColor: '#2563eb', backgroundColor: '#2563eb', tension: .3, yAxisID: 'y' }
+    ]},
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: v => (v / 1000) + 'rb' } } } }
+  });
 });
 </script>
 <%- include('../partials/footer') %>

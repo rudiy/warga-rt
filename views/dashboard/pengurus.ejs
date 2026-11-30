@@ -105,13 +105,16 @@
 
 <script>
 const data = <%- H.scriptJson(chart) %>;
-new Chart(document.getElementById('kasChart'), {
-  type: 'bar',
-  data: { labels: data.labels, datasets: [
-    { label: 'Pemasukan', data: data.masuk, backgroundColor: '#0d9488', borderRadius: 4 },
-    { label: 'Pengeluaran', data: data.keluar, backgroundColor: '#f59e0b', borderRadius: 4 }
-  ]},
-  options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: v => (v / 1000) + 'rb' } } } }
+// Chart.js dimuat di footer, jadi grafik baru boleh dibuat setelah semua script halaman siap.
+window.addEventListener('load', function () {
+  new Chart(document.getElementById('kasChart'), {
+    type: 'bar',
+    data: { labels: data.labels, datasets: [
+      { label: 'Pemasukan', data: data.masuk, backgroundColor: '#0d9488', borderRadius: 4 },
+      { label: 'Pengeluaran', data: data.keluar, backgroundColor: '#f59e0b', borderRadius: 4 }
+    ]},
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: v => (v / 1000) + 'rb' } } } }
+  });
 });
 </script>
 <%- include('../partials/footer') %>
