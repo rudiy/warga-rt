@@ -4,6 +4,20 @@
   <button class="btn btn-sm btn-outline-secondary no-print" data-bs-toggle="modal" data-bs-target="#modalPass"><i class="bi bi-key"></i> Ganti Password</button>
 </div>
 
+<% if (langganan) { %>
+<div class="alert alert-<%= langganan.mendesak ? 'danger' : 'warning' %> d-flex align-items-center gap-2 py-2" role="alert">
+  <i class="bi bi-bell fs-4 flex-shrink-0"></i>
+  <div class="small">
+    <% if (user.is_super) { %>
+      <strong><%= langganan.nama %></strong> — langganan berakhir <%= langganan.sisa === 1 ? 'besok' : 'dalam ' + langganan.sisa + ' hari' %> (<%= H.fmtDate(langganan.sampai) %>). Tagih perpanjangannya sebelum akses mereka terputus.
+    <% } else { %>
+      <strong>Langganan lingkungan ini berakhir <%= langganan.sisa === 1 ? 'besok' : 'dalam ' + langganan.sisa + ' hari' %></strong> (<%= H.fmtDate(langganan.sampai) %>).
+      Data Anda tetap tersimpan, tetapi aplikasi terkunci setelah tanggal tersebut — hubungi pemilik aplikasi untuk memperpanjang.
+    <% } %>
+  </div>
+</div>
+<% } %>
+
 <!-- Statistik -->
 <div class="row g-2 g-md-3 mb-3">
   <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body d-flex align-items-center gap-3 py-3">

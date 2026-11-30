@@ -1,5 +1,15 @@
 const db = require('../config/db');
 const H = require('../utils/helpers');
+const tenant = require('../utils/tenant');
+
+// Pengingat H-7 masa langganan: hanya untuk pengurus tingkat RW (dan superadmin
+// yang sedang masuk ke lingkungan pelanggan). Warga & pengurus RT tidak menagih.
+function pengingatLangganan(req, u) {
+  if (u.role !== 'admin' || u.rt_id) return null;
+  const st = tenant.langgananStatus(req.orgId == null ? 1 : req.orgId);
+  if (!st.aktif || st.tanpaBatas || !st.sampai || st.sisa > 7) return null;
+  return { sisa: st.sisa, sampai: st.sampai, nama: (st.org && st.org.nama) || '', mendesak: st.sisa <= 2 };
+}
 
 exports.dashboard = (req, res) => {
   const u = req.session.user;
@@ -89,6 +99,6 @@ exports.dashboard = (req, res) => {
   const aduanPending = db.prepare(`
     SELECT COUNT(*) c FROM aduan a JOIN kk k ON k.id = a.kk_id
     WHERE a.status = 'Menunggu' AND (? IS NULL OR k.rt_id = ?)`).get(...rtBind).c;
-  Object.assign(ctx, { pendingSetoran, suratPending, aduanPending });
+    Object.assign(ctx, { pendingSetoran, suratPending, aduanPending, langganan: pengingatLangganan(req, u) });
   return res.render('dashboard/pengurus', ctx);
 };

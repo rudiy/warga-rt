@@ -31,7 +31,7 @@
         </thead>
         <tbody>
           <% daftar.forEach(function (o) { %>
-          <tr class="<%= o.habis ? 'table-danger' : (!o.aktif ? 'table-light text-muted' : '') %>">
+          <tr class="<%= o.habis ? 'table-danger' : (!o.aktif ? 'table-light text-muted' : (!o.tanpaBatas && o.sisa <= 7 ? 'table-warning' : '')) %>">
             <td>
               <div class="fw-semibold"><%= o.nama %></div>
               <div class="text-muted" style="font-size:.72rem">kode: <%= o.kode %> · <%= o.db === 'master' ? 'data bawaan' : 'orgs/' + o.db %></div>
@@ -43,7 +43,7 @@
               <% if (!o.aktif) { %><span class="badge text-bg-secondary">Nonaktif</span>
               <% } else if (o.tanpaBatas) { %><span class="badge text-bg-success"><i class="bi bi-infinity me-1"></i>Tanpa batas</span>
               <% } else if (o.habis) { %><span class="badge text-bg-danger"><i class="bi bi-lock me-1"></i>Habis <%= H.fmtDate(o.langganan_sampai) %></span>
-              <% } else { %><span class="badge bg-primary-subtle text-primary-emphasis"><%= H.fmtDate(o.langganan_sampai) %></span><div class="text-muted" style="font-size:.7rem">sisa <%= o.sisa %> hari</div><% } %>
+              <% } else { %><span class="badge bg-primary-subtle text-primary-emphasis"><%= H.fmtDate(o.langganan_sampai) %></span><div class="<%= o.sisa <= 7 ? 'text-warning fw-semibold' : 'text-muted' %>" style="font-size:.7rem">sisa <%= o.sisa %> hari</div><% } %>
               <% if (o.langganan_catatan) { %><div class="text-muted" style="font-size:.7rem"><%= o.langganan_catatan %></div><% } %>
             </td>
             <td class="d-none d-lg-table-cell text-muted" style="font-size:.72rem">
@@ -67,7 +67,7 @@
         </tbody>
       </table>
     </div>
-    <div class="form-text mt-2">Tombol <strong>+1/+3/+6/+12</strong> memperpanjang masa aktif; <strong>masuk</strong> membuka aplikasi sebagai pelanggan itu untuk mendiagnosa masalah mereka (data tetap terpisah, keluar lewat tombol merah).</div>
+    <div class="form-text mt-2">Baris <strong>kuning</strong> = sisa ≤ 7 hari (waktunya menagih), <strong>merah</strong> = sudah habis/dinonaktifkan. Tombol <strong>+1/+3/+6/+12</strong> memperpanjang masa aktif; <strong>masuk</strong> membuka aplikasi sebagai pelanggan itu untuk mendiagnosa masalah mereka (data tetap terpisah, keluar lewat tombol merah).</div>
   </div>
 </div>
 

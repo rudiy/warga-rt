@@ -203,11 +203,12 @@ Aplikasi ini kini melayani **banyak pelanggan RW dari satu installasi**. Setiap 
 - **Login tetap di alamat yang sama** — username dicari di seluruh pelanggan (username dijaga unik antar pelanggan). Untuk **registrasi mandiri warga**, muncul dropdown pemilihan RW bila pelanggan lebih dari satu.
 - **Paket per pelanggan**: `Batas Akun` (mis. 15/50, kosong = bebas) memblokir pembuatan akun baru (menu Pengaturan & registrasi warga) saat tercapai; `Aktif Sampai` memblokir seluruh pengguna pelanggan itu di halaman "Masa Langganan Habis" bila terlewat — hanya Anda yang masih masuk.
 - **Perpanjangan manual**: tombol `+1 / +3 / +6 / +12` per baris pelanggan, atau isi tanggal manual. Tanpa tanggal = tanpa batas (pakai untuk lingkungan Anda sendiri).
+- **Pengingat H-7**: sisa ≤ 7 hari memunculkan banner di Beranda pengurus RW ("hubungi pemilik aplikasi") dan baris kuning di `/superadmin` ("waktunya menagih"); ≤ 2 hari merahnya. Pengurus RT dan warga tidak melihat pesan ini.
 - **Masuk sebagai pelanggan** (ikon gerbang) untuk membantu/mendiagnosa data mereka — banner gelap muncul di semua halaman dan bisa keluar dengan satu tombol.
 - **Upload** tiap pelanggan masuk ke `public/uploads/org-<id>/`; backup (`scripts/backup.js`) otomatis menjalankan master + semua file `orgs/*.sqlite`.
 
 Cara jual ke pelanggan baru:
-1. Buka **Pelanggan** (`/superadmin`) → isi form **Pelanggan Baru** → **Buat Pelanggan**.
+1. Buka **Pelanggan** (`/superadmin`) → klik **Generate kode & akun** → isi nama, batas akun, dan **Aktif Sampai** (akhir bulan bayaran) → **Buat Pelanggan**.
 2. Bagikan username & password admin RW yang muncul sekali di layar.
 3. Minta mereka login, ganti password, lalu mengisi data warga (menu **Impor** tersedia untuk Excel/CSV).
 4. Tagih manual (transfer). Saat bayar, klik `+1/+3/+6/+12` di baris pelanggan itu.
