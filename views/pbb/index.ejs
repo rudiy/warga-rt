@@ -1,0 +1,301 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-receipt me-1"></i>Pemantauan PBB Warga
+    <span class="badge text-bg-light align-middle"><%= rtKode || 'Gabungan Semua RT' %></span>
+  </h5>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambah">
+      <i class="bi bi-plus-lg"></i> Tambah SPPT
+    </button>
+    <a href="/pbb/impor" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-arrow-up"></i> Impor Daftar SPPT</a>
+    <a href="/pbb/export/<%= tahun %>.csv" class="btn btn-sm btn-outline-success"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+    <form method="post" action="/pbb/pengingat" class="d-inline"
+      onsubmit="return confirm('Kirim pengingat PBB via WhatsApp ke <%= jumlahTargetPengingat %> KK yang belum lunas tahun <%= tahun %>?')">
+      <input type="hidden" name="tahun" value="<%= tahun %>">
+      <button class="btn btn-sm btn-outline-danger" title="Kirim pengingat PBB ke WA warga"><i class="bi bi-whatsapp"></i> Pengingat WA</button>
+    </form>
+  </div>
+</div>
+
+<div class="alert alert-light border py-2 small"><i class="bi bi-info-circle me-1"></i>
+  PBB dibayar warga langsung ke negara (bank/POS/kelurahan). Modul ini hanya <strong>memantau</strong> — tidak menambah kas RT, tidak mengubah iuran atau kuitansi yang sudah ada.
+</div>
+
+<!-- Ringkasan tahun terpilih -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem"><%= H.formatRp(agg.total) %></div>
+    <div class="stat-label">Nilai SPPT <%= tahun %></div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#065f46"><%= H.formatRp(agg.lunas_rp) %></div>
+    <div class="stat-label">Sudah Lunas (<%= agg.lunas %>/<%= agg.jumlah %>)</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem;color:#991b1b"><%= H.formatRp(agg.total - agg.lunas_rp) %></div>
+    <div class="stat-label">Belum Lunas</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body py-2 text-center">
+    <div class="stat-value" style="font-size:1rem"><%= agg.kk_total ? Math.round(agg.kk_lunas * 100 / agg.kk_total) : 0 %>%</div>
+    <div class="stat-label">KK Lunas (<%= agg.kk_lunas %>/<%= agg.kk_total %>)</div>
+  </div></div></div>
+</div>
+
+<% if (agg.diajukan) { %>
+  <div class="alert alert-warning py-2 small d-flex justify-content-between align-items-center gap-2">
+    <span><i class="bi bi-hourglass_split me-1"></i><strong><%= agg.diajukan %></strong> warga menyatakan sudah bayar dan menunggu pemeriksaan bukti.</span>
+    <a href="/pbb?tahun=<%= tahun %>&status=Diajukan" class="btn btn-sm btn-outline-dark text-nowrap">Periksa</a>
+  </div>
+<% } %>
+
+<!-- Filter -->
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="get" action="/pbb" class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label small mb-1">Tahun Pajak</label>
+      <select name="tahun" class="form-select form-select-sm" onchange="this.form.submit()">
+        <% tahunList.forEach(y => { %><option value="<%= y %>" <%= y === tahun ? 'selected' : '' %>><%= y %></option><% }); %>
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label small mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Semua</option>
+        <option value="Belum" <%= status === 'Belum' ? 'selected' : '' %>>Belum</option>
+        <option value="Lunas" <%= status === 'Lunas' ? 'selected' : '' %>>Lunas</option>
+        <option value="Ditunda" <%= status === 'Ditunda' ? 'selected' : '' %>>Ditunda</option>
+        <option value="Diajukan" <%= status === 'Diajukan' ? 'selected' : '' %>>Menunggu pemeriksaan</option>
+      </select>
+    </div>
+    <div class="col-12 col-md-auto">
+      <label class="form-label small mb-1">Cari blok / NOP / nama</label>
+      <input type="search" name="q" value="<%= q %>" class="form-control form-control-sm" placeholder="A-01, 3213..., Budi">
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i> Cari</button></div>
+    <div class="col-auto ms-md-auto">
+      <span class="text-muted small"><%= daftar.length %> baris tampil</span>
+    </div>
+  </form>
+</div></div>
+
+<div class="card"><div class="card-body p-0">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="min-width:150px">KK (Blok)</th>
+          <th>Wajib Pajak</th>
+          <th>NOP</th>
+          <th class="text-end">Nominal</th>
+          <th>Status</th>
+          <th>Tgl Bayar</th>
+          <th class="text-end no-print">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!daftar.length) { %>
+          <tr><td colspan="7" class="text-center text-muted py-4">
+            Belum ada data PBB tahun <%= tahun %>.
+            <a href="/pbb/impor">Impor daftar SPPT</a> dari Excel/CSV, atau klik <strong>Tambah SPPT</strong>.
+          </td></tr>
+        <% } %>
+        <% daftar.forEach((p, i) => { %>
+          <tr class="<%= p.status === 'Lunas' ? 'table-success' : p.konfirmasi === 'Diajukan' ? 'table-warning' : '' %>">
+            <td>
+              <span class="badge text-bg-secondary badge-status me-1"><%= p.blok %></span>
+              <% if (!rtScope) { %><span class="badge text-bg-info badge-status me-1"><%= p.rt_kode || '-' %></span><% } %>
+              <span class="small text-muted"><%= p.nomor_kk %></span>
+            </td>
+            <td class="small">
+              <%= p.wajib_pajak || p.nama_kepala || '-' %>
+              <% if (p.sumber === 'impor') { %><i class="bi bi-file-earmark-excel text-success ms-1" title="Sumber: impor"></i><% } %>
+            </td>
+            <td class="small font-monospace"><%= p.nop || '-' %></td>
+            <td class="small text-end text-nowrap"><%= H.formatRp(p.nominal) %></td>
+            <td class="text-nowrap">
+              <span class="badge text-bg-<%= p.status === 'Lunas' ? 'success' : p.status === 'Ditunda' ? 'secondary' : 'warning' %> badge-status"><%= p.status %></span>
+              <% if (p.konfirmasi === 'Diajukan') { %><span class="badge text-bg-dark badge-status" title="Warga melapor sudah bayar">Lapor</span><% } %>
+              <% if (p.konfirmasi === 'Ditolak') { %><span class="badge text-bg-danger badge-status" title="Klaim warga ditolak">Klaim ditolak</span><% } %>
+            </td>
+            <td class="small"><%= p.tanggal_bayar ? H.fmtDate(p.tanggal_bayar) : '-' %>
+              <% if (p.bukti_url || p.konfirmasi_bukti) { %>
+                · <a href="<%= p.bukti_url || p.konfirmasi_bukti %>" target="_blank">bukti</a>
+              <% } %>
+            </td>
+            <td class="text-end text-nowrap no-print">
+              <% if (p.konfirmasi === 'Diajukan') { %>
+                <form method="post" action="/pbb/terima/<%= p.id %>" class="d-inline">
+                  <button class="btn btn-sm btn-outline-success py-0" title="Setujui laporan warga: jadi Lunas"><i class="bi bi-check2"></i></button>
+                </form>
+                <form method="post" action="/pbb/tolak/<%= p.id %>" class="d-inline"
+                  onsubmit="return confirm('Tolak laporan warga ini?')">
+                  <button class="btn btn-sm btn-outline-danger py-0" title="Tolak laporan warga"><i class="bi bi-x-lg"></i></button>
+                </form>
+              <% } else if (p.status !== 'Lunas') { %>
+                <form method="post" action="/pbb/status/<%= p.id %>" class="d-inline">
+                  <input type="hidden" name="status" value="Lunas">
+                  <button class="btn btn-sm btn-outline-success py-0" title="Tandai sudah bayar"><i class="bi bi-cash-coin"></i> Lunas</button>
+                </form>
+              <% } else { %>
+                <form method="post" action="/pbb/status/<%= p.id %>" class="d-inline"
+                  onsubmit="return confirm('Kembalikan status PBB <%= p.blok %> <%= p.tahun %> menjadi Belum?')">
+                  <input type="hidden" name="status" value="Belum">
+                  <button class="btn btn-sm btn-outline-secondary py-0" title="Batal lunas"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </form>
+              <% } %>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0" data-edit="<%= i %>" title="Ubah data"><i class="bi bi-pencil"></i></button>
+              <form method="post" action="/pbb/hapus/<%= p.id %>" class="d-inline"
+                onsubmit="return confirm('Hapus data PBB <%= p.blok %> NOP <%= p.nop || '-' %> tahun <%= p.tahun %>?')">
+                <input type="hidden" name="tahun" value="<%= p.tahun %>">
+                <button class="btn btn-sm btn-outline-danger py-0" title="Hapus"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div></div>
+<p class="text-muted small mt-2 no-print"><i class="bi bi-info-circle"></i>
+  Urutan aksi: <strong>Lunas</strong> menandai sudah bayar (tanpa mencatat kas), <strong>Lapor</strong> = warga melapor lewat aplikasinya sendiri, <strong>pensil</strong> = ubah nominal/NOP/bukti, <strong>tempat sampah</strong> = hapus data SPPT.
+</p>
+
+<!-- Modal tambah -->
+<div class="modal fade" id="modalTambah" tabindex="-1">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <form class="modal-content" method="post" action="/pbb/tambah" enctype="multipart/form-data">
+      <div class="modal-header py-2"><h6 class="modal-title">Tambah Data SPPT PBB</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label small">KK <span class="text-danger">*</span></label>
+            <select name="kk_id" class="form-select form-select-sm" required>
+              <option value="">— pilih KK —</option>
+              <% kks.forEach(k => { %>
+                <option value="<%= k.id %>"><%= k.blok %><%= rtScope ? '' : ' · ' + (k.rt_kode || '-') %> · <%= k.nama || k.nomor_kk %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="col-5">
+            <label class="form-label small">Tahun Pajak</label>
+            <input type="number" name="tahun" class="form-control form-control-sm" value="<%= tahun %>" min="2000" max="2100" required>
+          </div>
+          <div class="col-7">
+            <label class="form-label small">NOP</label>
+            <input type="text" name="nop" class="form-control form-control-sm" placeholder="321301010100500001">
+          </div>
+          <div class="col-7">
+            <label class="form-label small">Nama Wajib Pajak (sesuai SPPT)</label>
+            <input type="text" name="wajib_pajak" class="form-control form-control-sm">
+          </div>
+          <div class="col-5">
+            <label class="form-label small">Nominal (Rp)</label>
+            <input type="text" name="nominal" class="form-control form-control-sm" placeholder="185.000" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Status</label>
+            <select name="status" class="form-select form-select-sm">
+              <option value="Belum">Belum</option>
+              <option value="Lunas">Lunas</option>
+              <option value="Ditunda">Ditunda</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Tanggal Bayar</label>
+            <input type="date" name="tanggal_bayar" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <label class="form-label small">Foto SPPT / Bukti Bayar <span class="text-muted">(opsional, maks 4 MB)</span></label>
+            <input type="file" name="bukti" class="form-control form-control-sm" accept="image/*">
+          </div>
+          <div class="col-12">
+            <label class="form-label small">Catatan</label>
+            <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Mis. sudah bayar via Tokopedia">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal ubah (diisi dari data baris) -->
+<div class="modal fade" id="modalUbah" tabindex="-1">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <form class="modal-content" method="post" enctype="multipart/form-data">
+      <div class="modal-header py-2"><h6 class="modal-title" id="ubahTitle">Ubah Data SPPT</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-5">
+            <label class="form-label small">Tahun Pajak</label>
+            <input type="number" name="tahun" id="ubTahun" class="form-control form-control-sm" min="2000" max="2100" required>
+          </div>
+          <div class="col-7">
+            <label class="form-label small">NOP</label>
+            <input type="text" name="nop" id="ubNop" class="form-control form-control-sm">
+          </div>
+          <div class="col-7">
+            <label class="form-label small">Nama Wajib Pajak</label>
+            <input type="text" name="wajib_pajak" id="ubWp" class="form-control form-control-sm">
+          </div>
+          <div class="col-5">
+            <label class="form-label small">Nominal (Rp)</label>
+            <input type="text" name="nominal" id="ubNominal" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Status</label>
+            <select name="status" id="ubStatus" class="form-select form-select-sm">
+              <option value="Belum">Belum</option>
+              <option value="Lunas">Lunas</option>
+              <option value="Ditunda">Ditunda</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Tanggal Bayar</label>
+            <input type="date" name="tanggal_bayar" id="ubTanggal" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <label class="form-label small">Ganti Foto SPPT / Bukti <span class="text-muted">(kosongkan bila tidak ganti)</span></label>
+            <input type="file" name="bukti" class="form-control form-control-sm" accept="image/*">
+            <div class="form-text" id="ubBukti"></div>
+          </div>
+          <div class="col-12">
+            <label class="form-label small">Catatan</label>
+            <input type="text" name="catatan" id="ubCatatan" class="form-control form-control-sm">
+          </div>
+          <div class="col-12" id="ubKlaim"></div>
+        </div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Simpan Perubahan</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+const PBB = <%- H.scriptJson(JSON.stringify(daftar)) %>;
+const RP = (n) => 'Rp ' + (Math.round(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const modalUbah = () => bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUbah'));
+document.querySelectorAll('[data-edit]').forEach((btn) => btn.addEventListener('click', () => {
+  const p = PBB[+btn.dataset.edit];
+  if (!p) return;
+  document.getElementById('ubahTitle').textContent = 'Ubah SPPT ' + p.blok + ' · ' + p.tahun;
+  document.querySelector('#modalUbah form').action = '/pbb/edit/' + p.id;
+  document.getElementById('ubTahun').value = p.tahun;
+  document.getElementById('ubNop').value = p.nop || '';
+  document.getElementById('ubWp').value = p.wajib_pajak || '';
+  document.getElementById('ubNominal').value = RP(p.nominal);
+  document.getElementById('ubStatus').value = p.status;
+  document.getElementById('ubTanggal').value = p.tanggal_bayar || '';
+  document.getElementById('ubCatatan').value = p.catatan || '';
+  document.getElementById('ubBukti').innerHTML = p.bukti_url
+    ? 'Bukti saat ini: <a href="' + p.bukti_url + '" target="_blank">lihat</a>' : '';
+  document.getElementById('ubKlaim').innerHTML = p.konfirmasi === 'Diajukan'
+    ? '<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-hourglass_split me-1"></i>Warga melapor sudah bayar'
+      + (p.konfirmasi_catatan ? ': ' + p.konfirmasi_catatan : '')
+      + (p.konfirmasi_bukti ? ' — <a href="' + p.konfirmasi_bukti + '" target="_blank">lihat bukti warga</a>' : '')
+      + '. Menyimpan status <strong>Lunas</strong> di sini otomatis menerima laporan tersebut.</div>'
+    : '';
+  modalUbah().show();
+}));
+</script>
+<%- include('../partials/footer') %>

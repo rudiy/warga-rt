@@ -276,7 +276,43 @@ CREATE TABLE IF NOT EXISTS wa_log (
   created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
+-- ============================================================
+-- PBB (Pajak Bumi dan Bangunan Perdesan dan Perkotaan) — PEMANTAUAN SAJA.
+-- Uang PBB disetor warga ke negara (bank/POS/kelurahan), bukan ke kas RT,
+-- jadi tabel ini sengaja TIDAK berhubungan dengan kas_transaksi maupun
+-- iuran_tagihan supaya laporan keuangan RT tidak terpengaruh.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS pbb (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kk_id INTEGER NOT NULL REFERENCES kk(id) ON DELETE CASCADE,
+  rt_id INTEGER REFERENCES rt(id),            -- disalin dari kk saat dibuat/diimpor
+  tahun INTEGER NOT NULL,                     -- tahun pajak
+  nop TEXT NOT NULL DEFAULT '',               -- Nomor Objek Pajak (18 digit)
+  wajib_pajak TEXT NOT NULL DEFAULT '',       -- nama sebagaimana tertera di SPPT
+  nominal INTEGER NOT NULL DEFAULT 0,         -- PBB-P2 terutang (Rp)
+  status TEXT NOT NULL DEFAULT 'Belum' CHECK (status IN ('Belum','Lunas','Ditunda')),
+  tanggal_bayar TEXT NOT NULL DEFAULT '',     -- YYYY-MM-DD
+  bukti_url TEXT NOT NULL DEFAULT '',         -- scan SPPT / bukti setor (diunggah pengurus)
+  catatan TEXT NOT NULL DEFAULT '',
+  -- Konfirmasi warga: warga menandai sudah bayar + unggah bukti; pengurus boleh
+  -- memverifikasi, tetapi status tetap bisa diubah pengurus kapan saja.
+  konfirmasi TEXT NOT NULL DEFAULT 'Tidak' CHECK (konfirmasi IN ('Tidak','Diajukan','Diterima','Ditolak')),
+  konfirmasi_bukti TEXT NOT NULL DEFAULT '',
+  konfirmasi_catatan TEXT NOT NULL DEFAULT '',
+  konfirmasi_oleh INTEGER REFERENCES users(id),
+  konfirmasi_at TEXT,
+  verifikasi_oleh INTEGER REFERENCES users(id),
+  verifikasi_at TEXT,
+  sumber TEXT NOT NULL DEFAULT 'manual' CHECK (sumber IN ('manual','impor')),
+  -- Penanda pengingat WhatsApp (tidak memakai wa_log agar skema lama tidak berubah)
+  ingat_periode TEXT NOT NULL DEFAULT '',     -- kunci anti-duplikat, mis. '2026'
+  ingat_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  UNIQUE (kk_id, tahun, nop)
+);
+
 CREATE INDEX IF NOT EXISTS idx_warga_kk ON warga(kk_id);
 CREATE INDEX IF NOT EXISTS idx_tagihan_bulan ON iuran_tagihan(tahun, bulan);
 CREATE INDEX IF NOT EXISTS idx_kas_tanggal ON kas_transaksi(tanggal);
 CREATE INDEX IF NOT EXISTS idx_setoran_status ON iuran_setoran(status);
+CREATE INDEX IF NOT EXISTS idx_pbb_tahun ON pbb(tahun, status);

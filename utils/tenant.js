@@ -49,6 +49,9 @@ function dbForOrg(orgId) {
   const d = new Database(file);
   d.pragma('journal_mode = WAL');
   d.pragma('foreign_keys = ON');
+  // Pelanggan lama dibuat sebelum ada tabel baru (mis. pbb): jalankan ulang schema
+  // yang seluruhnya CREATE ... IF NOT EXISTS supaya DB pelanggan ikut naik sendiri.
+  try { d.exec(schema); } catch (e) { console.error('Migrasi schema ' + org.db + ':', e.message); }
   cache.set(id, d);
   return d;
 }

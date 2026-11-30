@@ -94,6 +94,7 @@ app.use('/', require('./routes/dashboard'));
 app.use('/kk', require('./routes/kk'));
 app.use('/warga', require('./routes/warga'));
 app.use('/iuran', require('./routes/iuran'));
+app.use('/pbb', require('./routes/pbb'));
 app.use('/kas', require('./routes/kas'));
 app.use('/surat', require('./routes/surat'));
 app.use('/ronda', require('./routes/ronda'));

@@ -184,4 +184,4 @@ async function cekOtomatis() {
   if (res.sent) console.log(`WA pengingat otomatis ${H.BULAN_ID[bulan - 1]} ${tahun}: ${res.sent} terkirim.`);
 }
 
-module.exports = { cfg, normalizePhone, kirimPengingat, kirimKuitansi, kirimBlast, kirimTes, cekOtomatis };
+module.exports = { cfg, normalizePhone, fonnteSend, kirimPengingat, kirimKuitansi, kirimBlast, kirimTes, cekOtomatis };

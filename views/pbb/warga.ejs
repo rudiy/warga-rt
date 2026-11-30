@@ -1,0 +1,120 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h5 class="mb-0 fw-bold"><i class="bi bi-receipt me-1"></i>PBB Keluarga Saya</h5>
+    <span class="text-muted small">KK <%= kk ? kk.blok : '-' %> · <%= kk ? kk.nomor_kk : '' %></span>
+  </div>
+  <div class="text-end">
+    <div class="fw-bold text-danger"><%= H.formatRp(totalBelum) %></div>
+    <div class="text-muted" style="font-size:.75rem">Belum lunas tahun <%= tahunIni %></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <h6 class="fw-bold mb-2">Daftar PBB Keluarga</h6>
+      <% if (!daftar.length) { %>
+        <p class="text-muted small mb-0">Belum ada data PBB untuk keluarga Anda. Pengurus akan memasukkan daftar SPPT dari kelurahan; bila Anda sudah menerima SPPT, laporkan ke pengurus agar datanya ditambahkan.</p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light"><tr>
+              <th>Tahun</th><th>NOP</th><th class="text-end">Nominal</th><th>Status</th><th class="text-end no-print">Aksi</th>
+            </tr></thead>
+            <tbody>
+              <% daftar.forEach(p => { %>
+                <tr class="<%= p.status === 'Lunas' ? 'table-success' : p.konfirmasi === 'Diajukan' ? 'table-warning' : '' %>">
+                  <td class="small fw-semibold"><%= p.tahun %></td>
+                  <td class="small font-monospace"><%= p.nop || '-' %></td>
+                  <td class="small text-end"><%= H.formatRp(p.nominal) %></td>
+                  <td class="text-nowrap">
+                    <span class="badge text-bg-<%= p.status === 'Lunas' ? 'success' : p.status === 'Ditunda' ? 'secondary' : 'warning' %> badge-status"><%= p.status %></span>
+                    <% if (p.konfirmasi === 'Diajukan') { %><span class="badge text-bg-dark badge-status">Menunggu</span><% } %>
+                    <% if (p.konfirmasi === 'Ditolak') { %><span class="badge text-bg-danger badge-status">Ditolak</span><% } %>
+                  </td>
+                  <td class="text-end text-nowrap no-print">
+                    <% if (p.status === 'Lunas') { %>
+                      <span class="small text-muted"><%= p.tanggal_bayar ? H.fmtDate(p.tanggal_bayar) : 'lunas' %></span>
+                    <% } else if (p.konfirmasi === 'Diajukan') { %>
+                      <form method="post" action="/pbb/konfirmasi/batal" class="d-inline">
+                        <input type="hidden" name="id" value="<%= p.id %>">
+                        <button class="btn btn-sm btn-outline-secondary py-0">Batalkan</button>
+                      </form>
+                    <% } else { %>
+                      <button type="button" class="btn btn-sm btn-outline-primary py-0" data-konf="<%= p.id %>" data-tahun="<%= p.tahun %>" data-nominal="<%= p.nominal %>">
+                        <i class="bi bi-check2-circle"></i> Sudah Bayar
+                      </button>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% const lihat = daftar.filter(p => p.tanggal_bayar || p.bukti_url || p.konfirmasi_bukti || p.catatan); %>
+      <% if (lihat.length) { %>
+        <h6 class="fw-bold mb-1 mt-3"><i class="bi bi-clock-history me-1"></i>Catatan &amp; Bukti</h6>
+        <% lihat.forEach(p => { %>
+          <div class="border-bottom py-2 small">
+            <span class="fw-semibold"><%= p.tahun %> · <%= p.nop || '-' %></span>
+            <span class="text-muted"> · <%= H.formatRp(p.nominal) %></span>
+            <% if (p.tanggal_bayar) { %><div class="text-muted" style="font-size:.8rem">Dibayar <%= H.fmtDate(p.tanggal_bayar) %></div><% } %>
+            <% if (p.bukti_url) { %><div><a href="<%= p.bukti_url %>" target="_blank">bukti dari pengurus</a></div><% } %>
+            <% if (p.konfirmasi_bukti) { %><div><a href="<%= p.konfirmasi_bukti %>" target="_blank">bukti yang Anda kirim</a></div><% } %>
+            <% if (p.konfirmasi_catatan) { %><div class="text-muted"><i class="bi bi-chat-left-text"></i> <%= p.konfirmasi_catatan %></div><% } %>
+            <% if (p.catatan) { %><div class="text-muted"><i class="bi bi-chat-left-text"></i> <%= p.catatan %></div><% } %>
+          </div>
+        <% }); %>
+      <% } %>
+    </div></div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card"><div class="card-body">
+      <h6 class="fw-bold mb-2"><i class="bi bi-bank me-1"></i>Cara Membayar PBB</h6>
+      <ul class="small text-muted ps-3 mb-3">
+        <li>Teller bank (BPD/BJB/BRI sesuai daerah), kantor POS, atau marketplace (Tokopedia, Blibli, OVO, dll).</li>
+        <li>Sebutkan <strong>NOP</strong> dan nama wajib pajak saat membayar; simpan struknya.</li>
+        <li>Setelah bayar, tekan <strong>Sudah Bayar</strong> pada baris tahun ini dan lampirkan foto struk/SPPT supaya pengurus mencatatnya sebagai Lunas.</li>
+      </ul>
+      <div class="alert alert-light border py-2 small mb-0">
+        <i class="bi bi-info-circle me-1"></i>Uang PBB disetor ke negara, <strong>bukan</strong> ke kas RT. Laporan ini hanya pemantauan agar pengurus tahu lingkungan mana yang masih menunggak.
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalKonf" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="/pbb/konfirmasi" enctype="multipart/form-data">
+      <div class="modal-header py-2"><h6 class="modal-title" id="konfTitle">Lapor Sudah Bayar</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="id" id="konfId">
+        <p class="small text-muted">Lampirkan foto struk pembayaran atau SPPT yang sudah dibayar (JPG/PNG, maks 4 MB). Pengurus akan memeriksa lalu menandai Lunas.</p>
+        <div class="mb-2">
+          <label class="form-label small">Foto Bukti Bayar</label>
+          <input type="file" name="bukti" class="form-control form-control-sm" accept="image/*" required>
+        </div>
+        <div>
+          <label class="form-label small">Catatan <span class="text-muted">(opsional)</span></label>
+          <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Mis. bayar di Tokopedia 12 Agustus">
+        </div>
+      </div>
+      <div class="modal-footer py-2"><button class="btn btn-primary btn-sm">Kirim Laporan</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+const rp = (n) => 'Rp ' + (Math.round(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+document.querySelectorAll('[data-konf]').forEach((b) => b.addEventListener('click', () => {
+  document.getElementById('konfId').value = b.dataset.konf;
+  document.getElementById('konfTitle').textContent = 'Lapor Sudah Bayar — PBB ' + b.dataset.tahun + ' (' + rp(b.dataset.nominal) + ')';
+  // bootstrap dimuat di footer partial, jadi instansinya baru dibuat saat tombol ditekan
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modalKonf')).show();
+}));
+</script>
+<%- include('../partials/footer') %>

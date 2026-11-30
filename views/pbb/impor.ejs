@@ -1,0 +1,94 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-arrow-up me-1"></i>Impor Daftar SPPT PBB</h5>
+  <a href="/pbb" class="btn btn-outline-secondary btn-sm text-nowrap"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="row g-3">
+  <!-- ============ FORM ============ -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <form method="post" action="/pbb/impor" enctype="multipart/form-data">
+          <% if (scope == null) { %>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">RT Sumber Data</label>
+              <div class="form-text" style="margin-bottom:.4rem">Anda login sebagai pengurus RW (gabungan). RT diambil dari KK yang dikenali, jadi kolom <code>rt</code> hanya dipakai bila KK harus dibuat lebih dulu — umumnya tidak diperlukan.</div>
+            </div>
+          <% } else { %>
+            <div class="alert alert-light border py-2 small"><i class="bi bi-geo-alt me-1"></i>Semua baris akan dicocokkan dengan KK di <strong><%= rtKode || 'RT Anda' %></strong>. Baris yang KK-nya berada di RT lain ditolak.</div>
+          <% } %>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">File CSV / Excel daftar SPPT</label>
+            <input type="file" name="file" class="form-control" accept=".csv,.xlsx,.xls" required>
+            <div class="form-text">Satu baris = satu objek pajak (NOP). KK dikenali dari <code>nomor_kk</code>, atau <code>blok</code> bila nomor KK tidak ada.</div>
+          </div>
+
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-primary text-nowrap"><i class="bi bi-upload me-1"></i>Impor Sekarang</button>
+            <a href="/pbb/impor/template-xlsx" class="btn btn-outline-success text-nowrap"><i class="bi bi-file-earmark-excel me-1"></i>Unduh Template Excel</a>
+            <a href="/pbb/impor/template" class="btn btn-outline-secondary text-nowrap"><i class="bi bi-download me-1"></i>Unduh Template CSV</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-body">
+        <h6 class="fw-bold small mb-2"><i class="bi bi-info-circle me-1"></i>Kolom yang dikenali</h6>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          <% HEADER.forEach(function (h) { %><code class="badge text-bg-light border"><%= h %></code><% }); %>
+        </div>
+        <ul class="small text-muted mb-0 ps-3">
+          <li><strong>Wajib:</strong> nop, nominal, dan salah satu dari nomor_kk / blok.</li>
+          <li><code>nominal</code> boleh <code>185.000</code>, <code>Rp 185.000</code>, atau <code>185000</code>.</li>
+          <li><code>status</code> boleh <code>Belum</code> / <code>Lunas</code> / <code>bayar</code> / <code>Ditunda</code>; dikosongkan berarti Belum.</li>
+          <li><code>tahun</code> dikosongkan = tahun <%= new Date().getFullYear() %>.</li>
+          <li>Baris dengan KK + tahun + NOP yang sama <strong>memperbarui</strong> data lama (tidak dobel). Nominal &amp; nama wajib pajak ikut disegarkan; status Lunas lama tidak dibatalkan diam-diam.</li>
+          <li class="text-danger">Di Excel, set kolom NOP &amp; Nomor KK menjadi <strong>Teks</strong> (atau ekspor CSV) agar 18 digit tidak rusak.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ HASIL ============ -->
+  <div class="col-lg-5">
+    <% if (hasil) { %>
+      <div class="card">
+        <div class="card-body">
+          <h6 class="fw-bold"><i class="bi bi-clipboard-check me-1"></i>Hasil Impor</h6>
+          <div class="row g-2 text-center mt-1">
+            <div class="col-4"><div class="border rounded p-2"><div class="fs-4 fw-bold text-success"><%= hasil.dibuat %></div><div class="small text-muted">SPPT baru</div></div></div>
+            <div class="col-4"><div class="border rounded p-2"><div class="fs-4 fw-bold text-primary"><%= hasil.diperbarui %></div><div class="small text-muted">diperbarui</div></div></div>
+            <div class="col-4"><div class="border rounded p-2"><div class="fs-4 fw-bold text-secondary"><%= hasil.dilewati %></div><div class="small text-muted">tidak berubah</div></div></div>
+          </div>
+          <% if (hasil.errors && hasil.errors.length) { %>
+            <hr>
+            <div class="small fw-semibold mb-1 text-danger"><%= hasil.errors.length %> baris bermasalah (tidak diimpor):</div>
+            <div class="table-responsive" style="max-height:260px;overflow:auto">
+              <table class="table table-sm mb-0">
+                <tbody>
+                  <% hasil.errors.slice(0,80).forEach(function (e) { %>
+                    <tr><td class="text-nowrap small text-muted">Baris <%= e.baris %></td><td class="small"><%= e.nama || '-' %></td><td class="small text-danger"><%= e.alasan %></td></tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="alert alert-success py-2 small mt-3 mb-0"><i class="bi bi-check-circle me-1"></i>Semua <%= hasil.totalBaris %> baris valid dan selesai diproses.</div>
+          <% } %>
+          <a href="/pbb" class="btn btn-primary w-100 mt-3"><i class="bi bi-receipt me-1"></i>Lihat Pemantauan PBB</a>
+        </div>
+      </div>
+    <% } else { %>
+      <div class="card">
+        <div class="card-body text-center text-muted py-5">
+          <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+          Ringkasan hasil impor akan tampil di sini setelah file diunggah.
+        </div>
+      </div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>
