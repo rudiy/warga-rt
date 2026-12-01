@@ -1,10 +1,11 @@
 /* Situs promosi Sistem RT Digital. Tidak memuat pustaka eksternal. */
 
-// ==== SATU-SATUNYA YANG PERLU DIISI =================================================
-// nomor: angka saja, awali dengan 62, tanpa tanda +, tanpa spasi. Contoh: '6281234567890'
+// ==== KONTAK PEMESANAN ============================================================
+// nomor: angka saja, awali dengan 62, tanpa tanda +, tanpa spasi.
+// Ganti di sini bila nomor WhatsApp berubah — semua tombol di halaman ikut berubah.
 // pesan: teks yang otomatis terisi saat tombol WhatsApp ditekan.
 var WA = {
-  nomor: '',
+  nomor: '6281225138944',
   pesan: 'Halo, saya pengurus RT/RW dan ingin memesan Sistem RT Digital.\n'
     + 'Lingkungan saya: RW ______, jumlah RT ______.\n'
     + 'Boleh dikirim contoh tampilan dan paket langganannya?'
