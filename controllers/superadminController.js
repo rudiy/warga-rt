@@ -71,21 +71,73 @@ function statsOrg(orgId) {
   };
 }
 
+// Kegiatan pelanggan = baris yang benar-benar ditulis pengurus/warga lewat aplikasi.
+// Sengaja tidak memasukkan wa_log (dikirim sistem), users/kk/warga (diisi saat
+// onboarding), dan tidak menambah kolom baru: datanya sudah ada di DB tiap pelanggan.
+const KEGIATAN_TABEL = [
+  ['iuran_setoran', 'setoran warga'],
+  ['kas_transaksi', 'transaksi kas'],
+  ['surat_pengajuan', 'pengajuan surat'],
+  ['aduan', 'aduan warga'],
+  ['pengumuman', 'pengumuman'],
+  ['keamanan_log', 'log ronda/keamanan'],
+  ['pbb', 'data PBB'],
+];
+const HARI_AKTIF = 30;
+
+function aktivitasOrg(orgId) {
+  const d = tenant.dbForOrg(orgId);
+  if (!d) return null;
+  try {
+    const ada = new Set(d.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name));
+    const bagian = KEGIATAN_TABEL.filter(([t]) => ada.has(t));
+    if (!bagian.length) return null;
+    const uni = bagian.map(([t, label]) => `SELECT created_at ts, '${label}' asal FROM ${t}`).join(' UNION ALL ');
+    const terakhir = d.prepare(
+      `SELECT ts, asal, CAST(julianday('now','localtime') - julianday(ts) AS INTEGER) umur
+         FROM (${uni}) ORDER BY ts DESC LIMIT 1`).get();
+    const jumlah = d.prepare(
+      `SELECT COUNT(*) c FROM (${uni}) WHERE ts >= datetime('now','localtime', '-${HARI_AKTIF} day')`).get().c;
+    const hari = terakhir ? terakhir.umur : null;
+    return {
+      ts: terakhir ? terakhir.ts : '',
+      asal: terakhir ? terakhir.asal : '',
+      hari,
+      jumlah30: jumlah,
+      aktif: hari != null && hari <= HARI_AKTIF,
+    };
+  } catch (e) {
+    console.error('Hitung kegiatan org ' + orgId + ':', e.message);
+    return null;
+  }
+}
+
 // GET /superadmin — daftar pelanggan + form tambah
 exports.getIndex = (req, res) => {
-  const daftar = tenant.orgList(false).map((o) => {
+  const minta = String(req.query.kegiatan || '');
+  const filter = minta === 'aktif' || minta === 'sepi' ? minta : '';
+  const semua = tenant.orgList(false).map((o) => {
     const st = tenant.langgananStatus(o.id);
     return Object.assign({}, o, {
       stats: statsOrg(o.id),
+      aktivitas: aktivitasOrg(o.id),
       habis: !st.aktif,
       tanpaBatas: st.tanpaBatas,
       sisa: st.sisa,
       viewing: Number(req.session.org_view || 0) === Number(o.id),
     });
   });
+  const nAktif = semua.filter((o) => o.aktivitas && o.aktivitas.aktif).length;
+  const daftar = !filter ? semua
+    : filter === 'aktif' ? semua.filter((o) => o.aktivitas && o.aktivitas.aktif)
+    : semua.filter((o) => !(o.aktivitas && o.aktivitas.aktif));
   res.render('superadmin/index', {
     title: 'Pelanggan & Langganan',
     daftar,
+    nAktif,
+    nTotal: semua.length,
+    filter,
+    hariAktif: HARI_AKTIF,
     today: H.today(),
     viewing: req.session.org_view ? tenant.orgById(req.session.org_view) : null,
     hasil: req.session.org_hasil || null,

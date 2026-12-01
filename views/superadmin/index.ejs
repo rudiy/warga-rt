@@ -21,12 +21,27 @@
 
 <div class="card mb-3">
   <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <div class="small">
+        <span class="fw-semibold"><%= nAktif %> dari <%= nTotal %> pelanggan</span>
+        ada kegiatan tercatat <%= hariAktif %> hari terakhir.
+        <% if (filter) { %><span class="badge text-bg-secondary ms-1">Difilter: <%= filter === 'aktif' ? 'ada kegiatan' : 'tidak ada kegiatan' %></span><% } %>
+      </div>
+      <form method="get" action="/superadmin" class="d-flex gap-2 align-items-center">
+        <select name="kegiatan" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+          <option value="">Semua pelanggan</option>
+          <option value="aktif" <%= filter === 'aktif' ? 'selected' : '' %>>Hanya ada kegiatan <%= hariAktif %> hari</option>
+          <option value="sepi" <%= filter === 'sepi' ? 'selected' : '' %>>Hanya tidak ada kegiatan</option>
+        </select>
+        <% if (filter) { %><a href="/superadmin" class="btn btn-sm btn-outline-secondary">Bersihkan</a><% } %>
+      </form>
+    </div>
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th>Pelanggan</th><th class="d-none d-md-table-cell">Paket</th><th>Masa Aktif</th>
-            <th class="d-none d-lg-table-cell">Pemakaian</th><th class="text-end">Aksi</th>
+            <th>Kegiatan</th><th class="d-none d-lg-table-cell">Pemakaian</th><th class="text-end">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -45,6 +60,21 @@
               <% } else if (o.habis) { %><span class="badge text-bg-danger"><i class="bi bi-lock me-1"></i>Habis <%= H.fmtDate(o.langganan_sampai) %></span>
               <% } else { %><span class="badge bg-primary-subtle text-primary-emphasis"><%= H.fmtDate(o.langganan_sampai) %></span><div class="<%= o.sisa <= 7 ? 'text-warning fw-semibold' : 'text-muted' %>" style="font-size:.7rem">sisa <%= o.sisa %> hari</div><% } %>
               <% if (o.langganan_catatan) { %><div class="text-muted" style="font-size:.7rem"><%= o.langganan_catatan %></div><% } %>
+            </td>
+            <td style="min-width:8rem">
+              <% const a = o.aktivitas;
+                 const label = !a ? null : !a.ts ? null
+                   : a.hari === 0 ? 'hari ini' : a.hari === 1 ? 'kemarin'
+                   : a.hari <= 60 ? a.hari + ' hari lalu' : Math.round(a.hari / 30) + ' bulan lalu'; %>
+              <% if (!a) { %><span class="badge text-bg-light border text-muted">DB tidak terbaca</span>
+              <% } else if (!label) { %><span class="badge text-bg-light border text-muted">Belum ada kegiatan</span>
+              <% } else { %>
+                <span class="badge text-bg-<%= a.aktif ? 'success' : 'secondary' %>"><%= label %></span>
+                <div class="<%= a.aktif ? 'text-muted' : 'text-warning' %>" style="font-size:.7rem">
+                  <% if (a.aktif) { %><%= a.asal %><% if (a.jumlah30 > 1) { %> · <%= a.jumlah30 %> kegiatan<% } %>
+                  <% } else { %>terakhir <%= H.fmtDate(a.ts.slice(0, 10)) %><% } %>
+                </div>
+              <% } %>
             </td>
             <td class="d-none d-lg-table-cell text-muted" style="font-size:.72rem">
               <%= o.stats.rt %> RT · <%= o.stats.kk %> KK · <%= o.stats.warga %> jiwa · <%= o.stats.akun %> akun
@@ -71,7 +101,7 @@
         </tbody>
       </table>
     </div>
-    <div class="form-text mt-2">Baris <strong>kuning</strong> = sisa ≤ 7 hari (waktunya menagih), <strong>merah</strong> = sudah habis/dinonaktifkan. Tombol <strong>+1/+3/+6/+12</strong> memperpanjang masa aktif; <strong>masuk</strong> membuka aplikasi sebagai pelanggan itu untuk mendiagnosa masalah mereka (data tetap terpisah, keluar lewat tombol merah); <strong>tempat sampah</strong> menghapus pelanggan beserta basis data &amp; unduhannya dari server — pakai untuk pelanggan uji coba agar disk hemat (lewat <em>nonaktif</em> bila datanya masih mungkin dibutuhkan).</div>
+    <div class="form-text mt-2">Baris <strong>kuning</strong> = sisa ≤ 7 hari (waktunya menagih), <strong>merah</strong> = sudah habis/dinonaktifkan. Kolom <strong>Kegiatan</strong> = kapan terakhir ada transaksi/pengajuan tercatat di basis data pelanggan itu (<strong>hijau</strong> = ada kegiatan <%= hariAktif %> hari terakhir, <strong>abu</strong> = sepi — biasanya perlu didampingi atau memang berhenti; angka di bawahnya jumlah kegiatan bulan ini). Tombol <strong>+1/+3/+6/+12</strong> memperpanjang masa aktif; <strong>masuk</strong> membuka aplikasi sebagai pelanggan itu untuk mendiagnosa masalah mereka (data tetap terpisah, keluar lewat tombol merah); <strong>tempat sampah</strong> menghapus pelanggan beserta basis data &amp; unduhannya dari server — pakai untuk pelanggan uji coba agar disk hemat (lewat <em>nonaktif</em> bila datanya masih mungkin dibutuhkan).</div>
   </div>
 </div>
 
@@ -190,6 +220,7 @@
         <div class="small mb-2">Basis data <strong>orgs/<%= o.db %>.sqlite</strong> beserta seluruh isinya (warga, iuran, kas, surat, ronda, akun) ikut terhapus dan <strong>tidak bisa dipulihkan dari panel</strong>. Bukti transfer &amp; tanda tangan di <code>public/uploads/org-<%= o.id %></code> juga dihapus.</div>
         <table class="table table-sm mb-2" style="font-size:.8rem">
           <tr><td class="text-muted">Isi</td><td><%= o.stats.rt %> RT · <%= o.stats.kk %> KK · <%= o.stats.warga %> jiwa · <%= o.stats.akun %> akun</td></tr>
+          <tr><td class="text-muted">Kegiatan terakhir</td><td><%= o.aktivitas && o.aktivitas.ts ? H.fmtDate(o.aktivitas.ts.slice(0, 10)) + ' (' + o.aktivitas.hari + ' hari lalu' + (o.aktivitas.jumlah30 ? ', ' + o.aktivitas.jumlah30 + ' kegiatan 30 hari' : '') + ')' : 'tidak terbaca' %></td></tr>
           <tr><td class="text-muted">Basis data</td><td><%= H.fmtBytes(dk.basis) %></td></tr>
           <tr><td class="text-muted">Unduhan</td><td><%= H.fmtBytes(dk.upload) %></td></tr>
           <tr><td class="text-muted">Cadangan</td><td><%= H.fmtBytes(dk.cadangan) %></td></tr>
