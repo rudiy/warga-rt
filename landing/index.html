@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistem RT Digital — Aplikasi Iuran, Kas, Surat &amp; Ronda untuk RT/RW</title>
+<meta name="description" content="Satu aplikasi untuk seluruh urusan RT dan RW: data warga, iuran dan tunggakan, buku kas, surat pengantar, jadwal ronda, aduan, inventaris aset, sampai pemantauan PBB. Buka dari HP, tanpa install. Pesan lewat WhatsApp.">
+<!-- Ganti URL absolut di bawah ini setelah domain tetap diketahui (untuk pratinjau link di WhatsApp/Facebook). -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sistem RT Digital — Urusan RT/RW jadi rapi dan tercatat">
+<meta property="og:description" content="Iuran, buku kas, surat pengantar, ronda, aduan, aset, dan pemantauan PBB dalam satu aplikasi. Cukup dibuka dari browser HP.">
+<meta property="og:image" content="gambar/app-dashboard.webp">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar" id="atas">
+  <div class="wrap bar">
+    <a class="merek" href="#atas">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>
+      </span>
+      <span class="tulisan"><b>Sistem RT Digital</b><small>untuk pengurus RT &amp; RW</small></span>
+    </a>
+    <nav class="menu" id="menu" aria-label="Navigasi utama">
+      <a href="#fitur">Fitur</a>
+      <a href="#tampilan">Tampilan</a>
+      <a href="#kenapa">Kelebihan</a>
+      <a href="#pesan">Cara Pesan</a>
+      <a href="#tanya">Tanya Jawab</a>
+    </nav>
+    <a class="tombol tombol-akun" href="#pesan" data-wa>Pesan via WhatsApp</a>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Buka menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap dua">
+    <div class="isi">
+      <span class="pill">Cukup dibuka dari browser HP — tanpa install</span>
+      <h1>Urusan RT dan RW jadi rapi, tercatat, dan bisa dicek warga.</h1>
+      <p class="lead">Iuran dan tunggakan, buku kas, surat pengantar, jadwal ronda, aduan warga, inventaris aset, sampai pemantauan PBB — semuanya di satu aplikasi yang dipakai pengurus dan warga bersama-sama.</p>
+      <div class="cta-baris">
+        <a class="tombol tombol-besar" href="#pesan" data-wa>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.2-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.7-4.5-3.9-.1-.2-1-1.3-1-2.5s.6-1.8.8-2c.2-.3.5-.3.6-.3h.5c.2 0 .4 0 .6.5s.7 1.7.8 1.9c.1.1.1.3 0 .4l-.3.5-.4.4c-.1.1-.3.3-.1.5.1.3.6 1.1 1.4 1.7 1 .8 1.7 1 2 1.1.3.1.5.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.7.9c.2.1.4.2.4.3s0 .6-.2 1.2Z"/></svg>
+          Pesan lewat WhatsApp
+        </a>
+        <a class="tautan" href="#tampilan">Lihat tampilannya &darr;</a>
+      </div>
+      <ul class="cek">
+        <li>Data tiap RT/RW terpisah, tidak campur dengan lingkungan lain</li>
+        <li>Laporan dan kuitansi siap cetak, bisa diunduh ke Excel</li>
+        <li>Pengurus cukup satu kali input — warga tinggal melihat</li>
+      </ul>
+    </div>
+    <div class="kertas">
+      <div class="jendela">
+        <div class="judul"><span></span><span></span><span></span><i>dashboard-pengurus</i></div>
+        <img src="gambar/app-dashboard.webp" width="1400" height="875" alt="Tampilan beranda pengurus berisi total KK, total jiwa, saldo kas, dan grafik arus kas" fetchpriority="high">
+      </div>
+      <div class="note n1"><b>Rp 6.355.000</b><small>saldo kas terlihat warga</small></div>
+      <div class="note n2"><b>2 setoran</b><small>menunggu verifikasi</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="masalah">
+  <div class="wrap tiga">
+    <article class="kartu-masalah">
+      <h3>Buku iuran menumpuk di akhir tahun</h3>
+      <p>Tagihan manual di buku tulis atau Excel bikin tunggakan baru ketahuan setelah bertahun-tahun. Di sini satu tabel memperlihatkan siapa sudah lunas dan siapa belum per bulan.</p>
+    </article>
+    <article class="kartu-masalah">
+      <h3>“Kas sekarang sisa berapa, Pak?”</h3>
+      <p>Pertanyaan yang sama datang berulang lewat grup WA. Warga punya akun sendiri untuk melihat saldo dan laporan keuangan, jadi pengurus tidak perlu menjawab satu per satu.</p>
+    </article>
+    <article class="kartu-masalah">
+      <h3>Surat pengantar ditulis ulang</h3>
+      <p>Warga ajukan dari HP, pengurus tinggal periksa dan cetak. Nomer surat, tanggal, dan pemohon tercatat rapi — tidak ada lagi arsip yang hilang.</p>
+    </article>
+  </div>
+</section>
+
+<section id="fitur">
+  <div class="wrap">
+    <p class="kicker">Fitur di dalam satu aplikasi</p>
+    <h2>Semua urusan lingkungan, dari data warga sampai PBB</h2>
+    <div class="kisi">
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span>
+        <h3>Data KK &amp; Warga</h3>
+        <p>Nomor KK, alamat, status hunian, dan isi keluarga. Mutasi masuk dan keluar tercatat lengkap dengan tanggalnya.</p>
+      </article>
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M8 15h4"/></svg></span>
+        <h3>Iuran &amp; Tagihan</h3>
+        <p>Tagihan rutin dibuat sekali untuk setahun. Matriks bulanan menunjukkan lunas, belum, dan tunggakan per KK, plus kuitansi siap cetak.</p>
+      </article>
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6a2 2 0 0 1 2-2h11a1 1 0 0 1 1 1v14"/><path d="M4 20h14M8 8h7M8 12h7"/></svg></span>
+        <h3>Buku Kas &amp; Laporan</h3>
+        <p>Pemasukan dan pengeluaran tercatat per RT, dengan grafik arus kas, laporan bulanan, dan unduhan Excel/CSV untuk rapat warga.</p>
+      </article>
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+        <h3>Surat Pengantar</h3>
+        <p>Warga mengajukan surat pengantar, domisili, atau keperluan KTP dari HP. Pengurus memverifikasi lalu mencetaknya.</p>
+      </article>
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0 7 7 7 7 0 1 1-7-7Z"/><path d="M6 18h12"/></svg></span>
+        <h3>Jadwal Ronda</h3>
+        <p>Pembagian grup dan pos ronda per minggu, dengan log kegiatan keamanan malam yang bisa dicek kapan saja.</p>
+      </article>
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10H4Z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span>
+        <h3>Pengumuman &amp; Aduan</h3>
+        <p>Informasi resmi lingkungan dan laporan warga masuk ke satu tempat, lengkap dengan status penanganannya.</p>
+      </article>
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="m3 8 9 13 9-13"/></svg></span>
+        <h3>Inventaris Aset</h3>
+        <p>Sound system, tenda, kursi, dan barang milik lingkungan tercatat: jumlah, kondisi, tahun pengadaan, dan peminjamnya.</p>
+      </article>
+      <article class="kartu">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5M8 16h8"/></svg></span>
+        <h3>Pemantauan PBB Warga</h3>
+        <p>Daftar SPPT per KK dan status bayarnya. Hanya pemantauan — tidak mengubah kas RT maupun iuran yang sudah berjalan.</p>
+      </article>
+      <article class="kartu sorotan">
+        <span class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+        <h3>Akun untuk Warga</h3>
+        <p>Tiap kepala keluarga punya login sendiri untuk cek tagihan, bayar dan lapor setoran, mengajukan surat, serta melihat kas — tanpa perlu memasang aplikasi apa pun.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="tampilan" class="terang">
+  <div class="wrap">
+    <p class="kicker">Begini tampilannya</p>
+    <h2>Dibuat untuk orang yang tidak biasa dengan aplikasi</h2>
+    <p class="sub">Menu memakai bahasa sehari-hari, tabel tidak lebih dari satu layar, dan semua angka bisa langsung dicetak untuk rapat warga.</p>
+    <div class="bidik">
+      <figure>
+        <div class="jendela">
+          <div class="judul"><span></span><span></span><span></span><i>matriks iuran</i></div>
+          <img src="gambar/app-iuran.webp" width="1400" height="875" loading="lazy" alt="Matriks tagihan iuran bulanan per KK dengan warna hijau lunas dan merah tunggakan">
+        </div>
+        <figcaption>Satu tabel untuk setahun: hijau lunas, merah tunggakan, klik sel untuk mencatat setoran.</figcaption>
+      </figure>
+      <figure>
+        <div class="jendela">
+          <div class="judul"><span></span><span></span><span></span><i>buku kas</i></div>
+          <img src="gambar/app-kas.webp" width="1400" height="875" loading="lazy" alt="Halaman buku kas berisi daftar transaksi pemasukan dan pengeluaran">
+        </div>
+        <figcaption>Buku kas per RT dengan saldo yang otomatis nyambung ke laporan keuangan.</figcaption>
+      </figure>
+      <figure>
+        <div class="jendela">
+          <div class="judul"><span></span><span></span><span></span><i>pengajuan surat</i></div>
+          <img src="gambar/app-surat.webp" width="1400" height="875" loading="lazy" alt="Halaman surat pengantar berisi daftar pengajuan dari warga dan statusnya">
+        </div>
+        <figcaption>Surat yang diajukan warga, lengkap dengan status dan arsip nomor surat.</figcaption>
+      </figure>
+      <figure>
+        <div class="jendela">
+          <div class="judul"><span></span><span></span><span></span><i>pemantauan pbb</i></div>
+          <img src="gambar/app-pbb.webp" width="1400" height="875" loading="lazy" alt="Halaman pemantauan PBB warga dengan ringkasan nilai SPPT dan status lunas">
+        </div>
+        <figcaption>Pemantauan PBB per KK: nilai SPPT, status bayar, dan tanggal lunas.</figcaption>
+      </figure>
+    </div>
+
+    <div class="hp">
+      <div class="bingkai">
+        <img src="gambar/app-warga-hp.webp" width="560" height="1120" loading="lazy" alt="Halaman warga di layar HP menampilkan saldo kas, tagihan iuran, dan jadwal ronda">
+      </div>
+      <div>
+        <h3>Warga tidak perlu install apa pun</h3>
+        <p>Cukup buka tautan yang dibagikan pengurus, login dengan nomor HP atau NIK, lalu semua miliknya ada di satu layar: saldo kas lingkungan, tagihan iuran bulan ini, jadwal ronda malam ini, dan pengumuman terbaru.</p>
+        <p>Beberapa pengurus memakai layar ini di proyektor saat rapat bulanan — angka yang tampil sama dengan yang ada di buku kas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="kenapa">
+  <div class="wrap">
+    <p class="kicker">Kenapa pakai Sistem RT Digital</p>
+    <h2>Empat hal yang paling sering ditanyakan pengurus</h2>
+    <div class="kisi empat">
+      <article class="kartu-r">
+        <b>01</b><h3>Mudah dipakai</h3>
+        <p>Tidak ada aplikasi yang harus dipasang di Play Store. Buka tautan, login, langsung jalan — di HP maupun laptop.</p>
+      </article>
+      <article class="kartu-r">
+        <b>02</b><h3>Laporan otomatis</h3>
+        <p>Rekap iuran, laporan kas, kuitansi, dan daftar surat tersusun sendiri dari data yang sudah diisi. Tinggal cetak atau unduh.</p>
+      </article>
+      <article class="kartu-r">
+        <b>03</b><h3>Data aman dan terpisah</h3>
+        <p>Setiap RT/RW punya basis data sendiri. Data lingkungan Anda tidak tercampur dan tidak bisa dibuka pelanggan lain.</p>
+      </article>
+      <article class="kartu-r">
+        <b>04</b><h3>Dukungan yang bisa diajak bicara</h3>
+        <p>Ada kesulitan input atau mau tambah menu? Chat saja — yang menjawab orang yang mengelola aplikasinya langsung.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="pesan" class="terang">
+  <div class="wrap dua terbalik">
+    <div>
+      <p class="kicker">Cara pemesanan</p>
+      <h2>Tiga langkah, lingkungan Anda sudah jalan</h2>
+      <ol class="langkah">
+        <li>
+          <b>Chat lewat WhatsApp</b>
+          <p>Ceritakan singkat: nama RW/RT, jumlah RT, dan data yang sudah ada (buku iuran, Excel, atau file warga). Tidak ada formulir panjang.</p>
+        </li>
+        <li>
+          <b>Kami siapkan akunnya</b>
+          <p>Lingkungan Anda dibuatkan ruang sendiri di aplikasi, data KK dan warga dipindahkan, jenis iuran dan nominalnya diatur mengikuti keputusan rapat.</p>
+        </li>
+        <li>
+          <b>Pengurus dan warga mulai pakai</b>
+          <p>Anda menerima akun admin beserta passwordnya. Bagikan tautan dan akun warga, lalu bulan berikutnya tagihan sudah tercatat otomatis.</p>
+        </li>
+      </ol>
+      <p class="harga">Biaya langganan bulanan, jumlah akun, dan contoh tampilannya kami kirim lewat chat — sesuaikan dulu dengan besar lingkungan Anda sebelum memutuskan.</p>
+      <a class="tombol tombol-besar" href="#pesan" data-wa>Pesan lewat WhatsApp</a>
+    </div>
+    <aside class="ringkas">
+      <h3>Yang Anda dapat</h3>
+      <ul>
+        <li>Ruang sendiri untuk RT/RW Anda, terpisah dari pelanggan lain</li>
+        <li>Akun admin RW, bendahara, sekretaris, dan tiap ketua RT</li>
+        <li>Akun warga per kepala keluarga</li>
+        <li>Menu iuran, kas, surat, ronda, aduan, aset, dan pemantauan PBB</li>
+        <li>Cetak kuitansi, laporan, dan daftar surat</li>
+        <li>Unduhan Excel/CSV untuk arsip sendiri</li>
+        <li>Panduan singkat pembagian akun untuk pengurus</li>
+      </ul>
+      <p class="kecil">Belum ada pembayaran di muka. Tanya dulu, coba lihat tampilannya, putuskan setelah cocok.</p>
+    </aside>
+  </div>
+</section>
+
+<section id="tanya">
+  <div class="wrap satu">
+    <p class="kicker">Tanya jawab</p>
+    <h2>Pertanyaan yang paling sering masuk</h2>
+    <div class="faq">
+      <details>
+        <summary>Apakah data warga saya aman dan tidak dicampur pelanggan lain?</summary>
+        <p>Setiap RT/RW disimpan di basis data terpisah, dan hanya bisa dibuka oleh akun yang dibuat untuk lingkungan itu. Tidak ada akun bersama antar-pelanggan.</p>
+      </details>
+      <details>
+        <summary>Warga harus install aplikasi di HP?</summary>
+        <p>Tidak. Aplikasi ini berjalan di browser. Warga cukup membuka tautan yang Anda bagikan lalu login dengan akun yang sudah dibuatkan.</p>
+      </details>
+      <details>
+        <summary>Bagaimana kalau iuran kami tidak rutin bulanan?</summary>
+        <p>Bisa. Jenis iuran diatur per RT: bulanan, tahunan, atau insidental, masing-masing dengan nominal sendiri. Tagihan rutin dibuat sekaligus untuk satu tahun.</p>
+      </details>
+      <details>
+        <summary>Bisa cetak kuitansi dan laporan untuk rapat warga?</summary>
+        <p>Bisa. Kuitansi setoran, laporan kas, rekap iuran, dan daftar surat tinggal dicetak. Semua tabel juga bisa diunduh ke Excel/CSV.</p>
+      </details>
+      <details>
+        <summary>Data lama di buku tulis atau Excel bisa dipindahkan?</summary>
+        <p>Ya. Data KK dan warga bisa diimpor dari Excel/CSV. Kami bantu rapikan formatnya saat persiapan awal.</p>
+      </details>
+      <details>
+        <summary>Berapa akun yang boleh dibuat?</summary>
+        <p>Sesuai paket yang disepakati — biasanya admin RW, satu akun per ketua RT, bendahara, sekretaris, dan akun warga per kepala keluarga. Jumlahnya bisa dinaikkan kapan saja.</p>
+      </details>
+      <details>
+        <summary>Bagaimana kalau langganan berhenti?</summary>
+        <p>Akun tetap ada dan data tidak dihapus. Anda bisa minta unduhan penuh data sendiri kapan saja, jadi tidak ada yang tertahan di aplikasi.</p>
+      </details>
+      <details>
+        <summary>Modul PBB mencatat uang kas kami?</summary>
+        <p>Tidak. Modul PBB hanya memantau SPPT dan status bayar warga. Pembayaran tetap langsung ke negara, dan tidak mengubah buku kas atau iuran yang sudah berjalan.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="penutup">
+  <div class="wrap tengah">
+    <h2>Siap rapikan urusan RT dan RW Anda?</h2>
+    <p>Ceritakan lingkungan Anda lewat WhatsApp — kami kirim contoh tampilan, paket langganan, dan jadwal persiapan yang pas untuk jumlah RT Anda.</p>
+    <a class="tombol tombol-besar tombol-terang" href="#pesan" data-wa>Pesan lewat WhatsApp</a>
+    <p class="kecil">Balasan pada jam kerja. Tidak ada biaya untuk bertanya.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap kaki">
+    <div>
+      <a class="merek terang" href="#atas">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>
+        </span>
+        <span class="tulisan"><b>Sistem RT Digital</b><small>aplikasi pengelolaan RT &amp; RW</small></span>
+      </a>
+      <p class="kecil">Iuran, kas, surat, ronda, aduan, aset, dan pemantauan PBB dalam satu tempat.</p>
+    </div>
+    <nav aria-label="Produk">
+      <h4>Produk</h4>
+      <a href="#fitur">Fitur aplikasi</a>
+      <a href="#tampilan">Tampilan</a>
+      <a href="#kenapa">Kelebihan</a>
+    </nav>
+    <nav aria-label="Bantuan">
+      <h4>Bantuan</h4>
+      <a href="#pesan">Cara pesan</a>
+      <a href="#tanya">Tanya jawab</a>
+      <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+    </nav>
+    <nav aria-label="Kontak">
+      <h4>Kontak</h4>
+      <a href="#pesan" data-wa>WhatsApp</a>
+      <a href="#atas">Kembali ke atas</a>
+    </nav>
+  </div>
+  <div class="wrap hak">
+    <span>&copy; <span id="tahun">2026</span> Sistem RT Digital</span>
+    <span>Dibuat untuk pengurus RT dan RW di Indonesia</span>
+  </div>
+</footer>
+
+<a class="melayang" href="#pesan" data-wa aria-label="Chat WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.2-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.7-4.5-3.9-.1-.2-1-1.3-1-2.5s.6-1.8.8-2c.2-.3.5-.3.6-.3h.5c.2 0 .4 0 .6.5s.7 1.7.8 1.9c.1.1.1.3 0 .4l-.3.5-.4.4c-.1.1-.3.3-.1.5.1.3.6 1.1 1.4 1.7 1 .8 1.7 1 2 1.1.3.1.5.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.7.9c.2.1.4.2.4.3s0 .6-.2 1.2Z"/></svg>
+</a>
+
+<script src="site.js"></script>
+</body>
+</html>
