@@ -27,10 +27,13 @@ const TIPE = {
   '.json': 'application/json; charset=utf-8',
   '.woff2': 'font/woff2',
 };
-// aset boleh disimpan peramban & Cloudflare seminggu; halaman selalu dicek ulang
-// supaya perubahan teks langsung terlihat setelah purge cache.
-const KACHEK_ASET = 'public, max-age=604800';
-const KACHEK_HALAMAN = 'no-cache';
+// Halaman, CSS dan JS selalu dicek ulang: peramban dan Cloudflare mengirim If-None-Match
+// dan mendapat 304 kalau file belum berubah, jadi hasil deploy langsung terlihat tanpa
+// perlu purge cache. Hanya gambar dan font yang boleh disimpan seminggu (jarang berubah,
+// dan paling berat untuk diunduh ulang).
+const KACHEK_CEK_ULANG = 'no-cache';
+const KACHEK_HEMAT = 'public, max-age=604800';
+const EKSTENSI_HEMAT = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif', '.avif', '.svg', '.ico', '.woff2']);
 
 function kirim(res, req, file, stat, kode) {
   const ext = path.extname(file).toLowerCase();
@@ -42,7 +45,7 @@ function kirim(res, req, file, stat, kode) {
   res.writeHead(kode, {
     'Content-Type': TIPE[ext] || 'application/octet-stream',
     'Content-Length': stat.size,
-    'Cache-Control': ext === '.html' || file === ROOT ? KACHEK_HALAMAN : KACHEK_ASET,
+    'Cache-Control': EKSTENSI_HEMAT.has(ext) ? KACHEK_HEMAT : KACHEK_CEK_ULANG,
     ETag: etag,
     'Last-Modified': stat.mtime.toUTCString(),
     'X-Content-Type-Options': 'nosniff',
